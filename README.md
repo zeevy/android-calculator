@@ -80,7 +80,7 @@ app/
 
 ### Prerequisites
 
-- **Android SDK Platform 37** (compileSdk 37, targetSdk 36, minSdk 31)
+- **Android SDK Platform 37.1** (compileSdk 37.1, targetSdk 36, minSdk 31)
 - **Android Studio** - a version that supports Android Gradle Plugin 9.4 (see [Android Studio releases](https://developer.android.com/studio/releases))
 - **JDK 21** to run Gradle (`gradle/gradle-daemon-jvm.properties` asks for 21). The JDK bundled with Android Studio works. The build downloads JDK 17 for compiling through the Foojay toolchain resolver.
 

@@ -13,6 +13,8 @@ java-toolchain = "17"
 
 # Android SDK
 compile-sdk = "37"
+# Minor API level of compileSdk. Compose 1.13 needs platform 37.1.
+compile-sdk-minor = "1"
 min-sdk = "31"
 target-sdk = "36"
 

@@ -22,10 +22,19 @@ plugins {
 
 android {
     namespace = "com.calculator"
-    compileSdk =
-        libs.versions.compile.sdk
-            .get()
-            .toInt()
+    compileSdk {
+        version =
+            release(
+                libs.versions.compile.sdk
+                    .asProvider()
+                    .get()
+                    .toInt(),
+            ) {
+                minorApiLevel = libs.versions.compile.sdk.minor
+                    .get()
+                    .toInt()
+            }
+    }
 
     defaultConfig {
         // The Play package name. It can never change once the app is on Play.
