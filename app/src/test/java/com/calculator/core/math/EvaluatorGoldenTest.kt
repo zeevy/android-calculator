@@ -475,6 +475,12 @@ class EvaluatorGoldenTest {
         assertInstanceOf(EvaluationResult.Error.Domain::class.java, result)
     }
 
+    @ParameterizedTest(name = "tan({0}) is undefined")
+    @CsvSource("990", "1170", "3690", "-990", "36090")
+    fun tanOfLargeOddRightAnglesIsDomainError(degrees: String) {
+        assertInstanceOf(EvaluationResult.Error.Domain::class.java, deg.evaluate("tan($degrees)"))
+    }
+
     @DisplayName("error paths")
     @ParameterizedTest(name = "{0} -> {1}")
     @CsvSource(

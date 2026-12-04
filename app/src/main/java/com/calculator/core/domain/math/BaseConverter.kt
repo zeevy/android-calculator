@@ -18,12 +18,16 @@ package com.calculator.core.domain.math
 object BaseConverter {
     /** Parse a value at the given [radix]; null if [text] is not valid or needs more than 64 bits. */
     fun parse(text: String, radix: Int): Long? {
-        val cleaned = text.trim().replace("_", "")
-        val prefix = PREFIXES[radix]
-        val digits =
-            if (prefix != null && cleaned.startsWith(prefix, ignoreCase = true)) cleaned.substring(prefix.length) else cleaned
+        val digits = digitsOf(text, radix)
         if (digits.isEmpty()) return null
         return digits.toULongOrNull(radix)?.toLong()
+    }
+
+    /** The digits of [text] without group marks and without the 0b, 0o or 0x prefix of [radix]. */
+    fun digitsOf(text: String, radix: Int): String {
+        val cleaned = text.trim().replace("_", "")
+        val prefix = PREFIXES[radix]
+        return if (prefix != null && cleaned.startsWith(prefix, ignoreCase = true)) cleaned.substring(prefix.length) else cleaned
     }
 
     /** Format [value], read as an unsigned 64-bit number, in the given [radix], uppercased for hex. */

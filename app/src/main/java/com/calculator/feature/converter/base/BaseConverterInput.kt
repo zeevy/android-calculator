@@ -22,7 +22,11 @@ internal fun baseConverterInput(
     return when {
         value != null -> InputResult.Ok(value)
         // Only valid digits but 64 bits cannot hold it.
-        digits.all { Character.digit(it, radix) >= 0 } -> InputResult.Invalid(field, R.string.input_error_too_large)
+        BaseConverter
+            .digitsOf(
+                digits,
+                radix,
+            ).all { Character.digit(it, radix) >= 0 } -> InputResult.Invalid(field, R.string.input_error_too_large)
         else -> InputResult.Invalid(field, R.string.input_error_invalid)
     }
 }

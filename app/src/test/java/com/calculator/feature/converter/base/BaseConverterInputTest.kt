@@ -45,6 +45,10 @@ class BaseConverterInputTest {
     @Test
     fun `a pasted prefix and a full 64-bit value are valid`() {
         assertEquals(InputResult.Ok(255L), baseConverterInput("0xFF", HEX))
+        assertEquals(
+            InputResult.Invalid(R.string.basecalc_hex, R.string.input_error_too_large),
+            baseConverterInput("0x" + "F".repeat(17), HEX),
+        )
         assertEquals(InputResult.Ok(-1L), baseConverterInput("FFFFFFFFFFFFFFFF", HEX))
     }
 

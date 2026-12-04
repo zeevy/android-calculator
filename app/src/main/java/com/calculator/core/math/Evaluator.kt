@@ -360,7 +360,10 @@ class Evaluator(
                     // like tan(1.57079632679), which is a real 1.05e12, still
                     // works.
                     val radians = toRadians(raw)
-                    if (kotlin.math.abs(Math.cos(radians)) < TAN_ASYMPTOTE_EPSILON) {
+                    // The rounding error of a large angle grows with its size,
+                    // so cos(990 deg) is 1.1e-15 and not 0. Scale the limit.
+                    val limit = maxOf(TAN_ASYMPTOTE_EPSILON, TRIG_NOISE_FACTOR * kotlin.math.abs(radians))
+                    if (kotlin.math.abs(Math.cos(radians)) < limit) {
                         throw DomainException(DomainKind.Function, "tan($arg) is undefined", FunctionId.Tan)
                     }
                     Math.tan(radians)
