@@ -1,9 +1,14 @@
 package com.calculator.feature.basic.ui
 
+import androidx.lifecycle.viewModelScope
 import com.calculator.core.data.history.HistoryEntry
+import com.calculator.core.data.history.HistoryRepository
 import com.calculator.testing.FakeHistoryRepository
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -13,6 +18,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.io.IOException
 
 /**
  * Verifies that the ViewModel records a history entry per successful
@@ -116,4 +122,52 @@ class BasicCalculatorHistoryTest {
             advanceUntilIdle()
             assertEquals(0, repo.added.size)
         }
+
+    @Test
+    fun `entry is saved even when the screen is closed right after equals`() =
+        runTest(dispatcher) {
+            val appScope = CoroutineScope(SupervisorJob() + dispatcher)
+            val vm = basicCalculatorViewModel(historyRepository = repo, applicationScope = appScope)
+            vm.onEvent(BasicCalculatorEvent.Append("2+3"))
+            vm.onEvent(BasicCalculatorEvent.Equals)
+            // Leaving the screen cancels the ViewModel's own scope before the insert runs.
+            vm.viewModelScope.cancel()
+            advanceUntilIdle()
+
+            assertEquals(1, repo.added.size)
+        }
+
+    @Test
+    fun `a failed insert does not stop later inserts`() =
+        runTest(dispatcher) {
+            val failing = FailingOnceHistoryRepository()
+            val appScope = CoroutineScope(SupervisorJob() + dispatcher)
+            val vm = basicCalculatorViewModel(historyRepository = failing, applicationScope = appScope)
+            vm.onEvent(BasicCalculatorEvent.Append("2+3"))
+            vm.onEvent(BasicCalculatorEvent.Equals)
+            advanceUntilIdle()
+            vm.onEvent(BasicCalculatorEvent.Clear)
+            vm.onEvent(BasicCalculatorEvent.Append("4+4"))
+            vm.onEvent(BasicCalculatorEvent.Equals)
+            advanceUntilIdle()
+
+            assertEquals(listOf("4+4"), failing.saved)
+        }
+
+    private class FailingOnceHistoryRepository : HistoryRepository by FakeHistoryRepository() {
+        val saved = mutableListOf<String>()
+        private var failed = false
+
+        override suspend fun add(
+            expression: String,
+            result: String,
+            type: HistoryEntry.Type,
+        ) {
+            if (!failed) {
+                failed = true
+                throw IOException("disk full")
+            }
+            saved += expression
+        }
+    }
 }

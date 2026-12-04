@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.calculator.core.common.format.messageRes
+import com.calculator.core.data.di.ApplicationScope
 import com.calculator.core.data.history.HistoryEntry
 import com.calculator.core.data.history.HistoryRepository
 import com.calculator.core.data.settings.SettingsRepository
@@ -17,6 +18,8 @@ import com.calculator.core.math.Evaluator
 import com.calculator.core.math.ExpressionEditor
 import com.calculator.core.math.evaluateEquals
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -60,6 +63,7 @@ class BasicCalculatorViewModel
         private val historyRepository: HistoryRepository,
         settingsRepository: SettingsRepository,
         private val tapeStore: TapeStore,
+        @ApplicationScope private val applicationScope: CoroutineScope,
     ) : ViewModel() {
         // Precision flows in from SettingsRepository. Each `=` and live
         // preview pulls the current value, so a precision change in
@@ -332,15 +336,23 @@ class BasicCalculatorViewModel
         ) {
             tapeStore.add(expression, result)
             if (isRepeat) return
-            // Best-effort and fire-and-forget: a failed insert is
-            // non-fatal because the user already saw their result.
-            viewModelScope.launch {
-                runCatching {
+            // Fire-and-forget on the application scope, so leaving the screen
+            // right after `=` does not drop the entry. A failed insert is
+            // non-fatal because the user already saw their result, but a
+            // cancellation must still propagate.
+            applicationScope.launch {
+                try {
                     historyRepository.add(
                         expression = expression,
                         result = result,
                         type = if (scientific) HistoryEntry.Type.Scientific else HistoryEntry.Type.Basic,
                     )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") e: Exception,
+                ) {
+                    // Intentionally ignored; see above.
                 }
             }
         }
