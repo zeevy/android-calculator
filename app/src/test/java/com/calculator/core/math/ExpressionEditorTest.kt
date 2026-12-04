@@ -93,4 +93,24 @@ class ExpressionEditorTest {
         assertEquals("1.5E-24", ExpressionEditor.flipSign("-1.5E-24"))
         assertEquals("1E5+1E5" to "+1E5", ExpressionEditor.completeForEquals("1E5+"))
     }
+
+    // Issue 122: ± after a trailing point or %, and = on an open bracket
+    // that ends in an operator.
+    @Test
+    fun `sign flips a number with a trailing point or percent`() {
+        assertEquals("-5.", ExpressionEditor.flipSign("5."))
+        assertEquals("2×-5.", ExpressionEditor.flipSign("2×5."))
+        assertEquals("-50%", ExpressionEditor.flipSign("50%"))
+        assertEquals("50%", ExpressionEditor.flipSign("-50%"))
+        assertEquals("10+-5%", ExpressionEditor.flipSign("10+5%"))
+        assertEquals("5+%", ExpressionEditor.flipSign("5+%"))
+    }
+
+    @Test
+    fun `equals completes the operator before closing brackets`() {
+        assertEquals("(5+5)" to "+5", ExpressionEditor.completeForEquals("(5+"))
+        assertEquals("2×(3+3)" to "+3", ExpressionEditor.completeForEquals("2×(3+"))
+        val result = Evaluator().evaluate(ExpressionEditor.completeForEquals("2×(3+").first)
+        assertEquals(0, (result as EvaluationResult.Success).value.compareTo(BigDecimal("12")))
+    }
 }

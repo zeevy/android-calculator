@@ -44,23 +44,23 @@ object ExpressionEditor {
      * null when the expression is only an operator).
      */
     fun completeForEquals(expression: String): Pair<String, String?> {
-        // `(1+2` evaluates as `(1+2)` and `((5+1` as `((5+1))`.
-        val expr = closeParentheses(expression)
-        if (expr.isNotEmpty() && expr.last() in ArithmeticOperators) {
+        // The trailing operator is completed before the brackets are
+        // closed, so `(5+` is `(5+5)` and not the broken `(5+)`.
+        if (expression.isNotEmpty() && expression.last() in ArithmeticOperators) {
             // `1+=` resolves as `1+1`, `10-3×=` as `10-3×3`; a further `=`
             // repeats the completed `+1`, `×3`.
-            val precedingNumber = PrecedingNumberRegex.find(expr)?.groupValues?.getOrNull(1)
+            val precedingNumber = PrecedingNumberRegex.find(expression)?.groupValues?.getOrNull(1)
             return if (precedingNumber != null) {
-                (expr + precedingNumber) to (expr.last() + precedingNumber)
+                closeParentheses(expression + precedingNumber) to (expression.last() + precedingNumber)
             } else {
                 // Just an operator (e.g. `-`); let the evaluator surface the error.
-                expr to null
+                closeParentheses(expression) to null
             }
         }
-        // A complete expression: the empty repeat token arms nothing for
-        // the next `=` but still marks "just evaluated", so a digit starts
-        // a fresh expression.
-        return expr to ""
+        // `(1+2` evaluates as `(1+2)` and `((5+1` as `((5+1))`. The empty
+        // repeat token arms nothing for the next `=` but still marks "just
+        // evaluated", so a digit starts a fresh expression.
+        return closeParentheses(expression) to ""
     }
 
     /**
@@ -68,11 +68,20 @@ object ExpressionEditor {
      *
      * Empty input or a trailing operator / `(` gets a `-` for the next
      * digit; a trailing `)` or `!` is left alone because the operand is
-     * not a single number.
+     * not a single number. A trailing `%` stays where it is and the number
+     * before it flips (`50%` becomes `-50%`), and `5.` counts as the
+     * number 5.
      */
     @Suppress("ReturnCount")
     fun flipSign(expression: String): String {
         if (expression.isEmpty()) return "-"
+        val percents = expression.takeLastWhile { it == '%' }
+        if (percents.isNotEmpty()) {
+            val operand = expression.dropLast(percents.length)
+            // A `%` with no number before it has nothing to flip.
+            if (operand.isEmpty() || operand.last() in ArithmeticOperators || operand.last() == '(') return expression
+            return flipSign(operand) + percents
+        }
         val last = expression.last()
         if (last in ArithmeticOperators || last == '(') return expression + "-"
         if (last == ')' || last == '!') return expression
@@ -174,5 +183,5 @@ object ExpressionEditor {
     private val PrecedingNumberRegex = Regex("(\\d+(?:\\.\\d+)?(?:E-?\\d+)?)[+\\-×÷*/^]$")
 
     /** The trailing number of the expression, for [flipSign]. */
-    private val TrailingNumberRegex = Regex("(\\d+(?:\\.\\d+)?(?:E-?\\d+)?|\\.\\d+)$")
+    private val TrailingNumberRegex = Regex("(\\d+(?:\\.\\d*)?(?:E-?\\d+)?|\\.\\d+)$")
 }
