@@ -38,6 +38,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
+import com.calculator.core.common.format.messageRes
 import com.calculator.core.data.di.SettingsEntryPoint
 import com.calculator.core.math.EqualsOutcome
 import com.calculator.core.math.ExpressionEditor
@@ -89,10 +90,14 @@ private val ExpressionKey = stringPreferencesKey("widget.expression")
 // digit starts over (the same rule as the app's keypad).
 private val AfterEqualsKey = booleanPreferencesKey("widget.afterEquals")
 
+// Message of the last failed `=`, shown instead of the expression until the next key.
+private val ErrorKey = stringPreferencesKey("widget.error")
+
 @androidx.compose.runtime.Composable
 private fun WidgetContent() {
     val prefs = currentState<Preferences>()
     val expression = prefs[ExpressionKey].orEmpty()
+    val error = prefs[ErrorKey]
 
     Column(
         modifier =
@@ -118,12 +123,13 @@ private fun WidgetContent() {
             contentAlignment = Alignment.CenterEnd,
         ) {
             Text(
-                text = expression.ifEmpty { "0" },
+                text = widgetDisplayText(expression, error),
                 maxLines = 1,
                 style =
                     TextStyle(
                         color = GlanceTheme.colors.onSurfaceVariant,
-                        fontSize = 24.sp,
+                        // A sentence does not fit at number size.
+                        fontSize = if (error != null) 14.sp else 24.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.End,
                     ),
@@ -216,13 +222,24 @@ class WidgetKeyAction : ActionCallback {
         updateAppWidgetState(context, glanceId) { prefs ->
             val current = prefs[ExpressionKey].orEmpty()
             val afterEquals = prefs[AfterEqualsKey] ?: false
+            prefs.remove(ErrorKey)
             when (label) {
                 "C" -> prefs[ExpressionKey] = ""
                 "⌫" -> prefs[ExpressionKey] = current.dropLast(1)
                 "=" -> {
-                    val result = evaluate(current, precision)
-                    prefs[ExpressionKey] = result ?: current
-                    prefs[AfterEqualsKey] = result != null
+                    if (current.isBlank()) return@updateAppWidgetState
+                    // On an error the expression stays, so the user can fix the
+                    // typo and press `=` again.
+                    when (val outcome = evaluateEquals(current, pendingRepeat = null, precision = precision)) {
+                        is EqualsOutcome.Success -> {
+                            prefs[ExpressionKey] = outcome.resultText
+                            prefs[AfterEqualsKey] = true
+                        }
+                        is EqualsOutcome.Failure -> {
+                            prefs[ErrorKey] = context.getString(outcome.error.messageRes())
+                            prefs[AfterEqualsKey] = false
+                        }
+                    }
                     return@updateAppWidgetState
                 }
                 else -> prefs[ExpressionKey] = ExpressionEditor.append(current, label, afterEquals)
@@ -230,26 +247,6 @@ class WidgetKeyAction : ActionCallback {
             prefs[AfterEqualsKey] = false
         }
         QuickCalcWidget().update(context, glanceId)
-    }
-
-    /**
-     * Evaluate the expression the way `=` does in the app (closing open
-     * parentheses, completing a trailing operator).
-     *
-     * @return the result, or null on an error. The expression is then
-     *   left unchanged rather than wiped - the user just typed it and
-     *   can fix the typo and press `=` again.
-     */
-    private fun evaluate(
-        expression: String,
-        precision: Int,
-    ): String? {
-        if (expression.isBlank()) return null
-        // Radian mode is fixed because the widget has no scientific keys.
-        return when (val outcome = evaluateEquals(expression, pendingRepeat = null, precision = precision)) {
-            is EqualsOutcome.Success -> outcome.resultText
-            is EqualsOutcome.Failure -> null
-        }
     }
 
     companion object {
