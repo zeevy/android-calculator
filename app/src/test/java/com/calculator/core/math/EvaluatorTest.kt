@@ -342,4 +342,29 @@ class EvaluatorTest {
         )
         assertEquals("12345678901234.5", plain(twelveDigits, "24691357802469÷2"))
     }
+
+    // ----- Function results keep a Double's digits (issue 114) -----
+
+    @ParameterizedTest(name = "{0} = {1}")
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "sqrt(2)×sqrt(2)|2",
+            "sqrt(2)^2|2",
+            "cbrt(3)^3|3",
+            "ln(e)|1",
+            "log(1000)|3",
+        ],
+    )
+    fun functionResultsRoundTrip(
+        expression: String,
+        expected: String,
+    ) {
+        assertEquals(expected, BigDecimal(plain(twelveDigits, expression)).stripTrailingZeros().toPlainString())
+    }
+
+    @Test
+    fun sineAtSixDigitsKeepsSix() {
+        assertEquals("0.841471", plain(Evaluator(MathContext(6)), "sin(1)"))
+    }
 }

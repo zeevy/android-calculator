@@ -36,12 +36,12 @@ class Evaluator(
 ) {
     private val tokenizer = Tokenizer()
 
-    // Aggressive context applied only after transcendental ops to collapse
-    // double-precision floating-point noise (e.g. sin(π) → 1.2e-16) into a
-    // clean value the calculator can display.
+    // Applied after Double-backed ops (roots, trig, logs). A Double holds
+    // about 15 good digits, so keep that many and no more: fewer made
+    // √2×√2 come out as 1.99999999894 at the default precision of 12.
     private val transcendentalContext =
         MathContext(
-            (mathContext.precision - 2).coerceAtLeast(1),
+            mathContext.precision.coerceAtMost(DOUBLE_DIGITS),
             mathContext.roundingMode,
         )
 
@@ -349,7 +349,7 @@ class Evaluator(
         //      rounding can't collapse e.g. sin(π) ≈ 1.22e-16 -> 0,
         //      because 1.22e-16 already has only 3 sig figs and stays
         //      put. We catch the magnitude explicitly.
-        //   2. Round to [transcendentalContext] precision (14 sig figs)
+        //   2. Round to [transcendentalContext] precision (15 sig figs)
         //      to fix the trailing-9s case: sin(30°) returns
         //      0.49999999999999994, which rounds up to a clean 0.5.
         // The threshold (1e-12) is well above any noise the JDK math
@@ -399,6 +399,9 @@ class Evaluator(
 
     companion object {
         private val FACTORIAL_CAP = BigInteger.valueOf(1000)
+
+        /** Good significant digits in a Double result. */
+        private const val DOUBLE_DIGITS = 15
 
         // Below-this magnitudes coming out of a transcendental are
         // interpreted as Double-precision floating-point noise and
