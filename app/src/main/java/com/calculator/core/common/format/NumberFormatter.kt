@@ -33,6 +33,10 @@ object NumberFormatter {
     /**
      * Render [value] with up to [maxFractionDigits] decimals, trimming
      * meaningless trailing zeros. Grouping is enabled.
+     *
+     * Rounds half up on the shortest decimal form of the value, the way
+     * invoices and people round (0.125 is 0.13, not the half-even 0.12). A
+     * value that rounds to zero never shows a minus sign.
      */
     fun format(
         value: Double,
@@ -52,7 +56,21 @@ object NumberFormatter {
         nf.minimumFractionDigits = minFractionDigits
         nf.maximumFractionDigits = maxFractionDigits
         nf.isGroupingUsed = true
-        return nf.format(value)
+        nf.roundingMode = RoundingMode.HALF_UP
+        return if (value.isFinite()) nf.format(roundHalfUp(value, maxFractionDigits)) else nf.format(value)
+    }
+
+    /**
+     * [value] rounded half up to [scale] decimals from its shortest decimal
+     * form, so 2.625 stays 2.625 and not the binary 2.62499..., with a
+     * rounded zero made positive.
+     */
+    private fun roundHalfUp(
+        value: Double,
+        scale: Int,
+    ): BigDecimal {
+        val rounded = BigDecimal.valueOf(value).setScale(scale, RoundingMode.HALF_UP)
+        return if (rounded.signum() == 0) rounded.abs() else rounded
     }
 
     private fun formatIndian(
@@ -62,11 +80,9 @@ object NumberFormatter {
         maxFractionDigits: Int,
     ): String {
         val symbols = DecimalFormatSymbols.getInstance(locale)
-        // Round once on the shortest decimal form of the value (HALF_EVEN,
-        // like Android's NumberFormat), so a fraction that rounds up
-        // carries into the integer part and values beyond the Long range
-        // keep every digit.
-        val rounded = BigDecimal.valueOf(value).abs().setScale(maxFractionDigits, RoundingMode.HALF_EVEN)
+        // Round once, so a fraction that rounds up carries into the
+        // integer part and values beyond the Long range keep every digit.
+        val rounded = roundHalfUp(value, maxFractionDigits).abs()
         val plain = rounded.toPlainString()
         val intStr = plain.substringBefore('.')
         val frac = plain.substringAfter('.', "").trimEnd('0').padEnd(minFractionDigits, '0')
@@ -121,7 +137,8 @@ object NumberFormatter {
     ): String {
         val format = DecimalFormat("0", DecimalFormatSymbols.getInstance(locale))
         format.maximumFractionDigits = maxFractionDigits
-        return format.format(value)
+        format.roundingMode = RoundingMode.HALF_UP
+        return if (value.isFinite()) format.format(roundHalfUp(value, maxFractionDigits)) else format.format(value)
     }
 
     /**
