@@ -25,7 +25,9 @@ Uninstalling the app deletes all of this data.
 
 ## Backup
 
-Android Auto Backup is on. The rules are in [`data_extraction_rules.xml`](app/src/main/res/xml/data_extraction_rules.xml). Android can back up the database, the shared preferences and the DataStore files listed above to your Google account. It can also copy them to a new phone when you move to it. Android and Google do this, not the app, and the developer never receives this data. You can turn off backup in your phone's system settings.
+Android Auto Backup is on. The rules are in [`data_extraction_rules.xml`](app/src/main/res/xml/data_extraction_rules.xml). Android can back up the history database (`calculator.db`), the `recent_tools` shared preferences and the `user_settings` DataStore file to your Google account. Home-screen widget state and WorkManager data are not backed up. It can also copy them to a new phone when you move to it. Android and Google do this, not the app, and the developer never receives this data. You can turn off backup in your phone's system settings.
+
+If you move to an older version of the app, or restore a backup made by a newer version, the history database cannot be opened by the older version. The app then clears your calculation history and starts empty. Settings are not affected.
 
 ## Network
 

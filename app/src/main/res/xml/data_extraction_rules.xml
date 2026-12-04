@@ -4,19 +4,23 @@
   file). The app stores settings and per-tool choices (DataStore), history
   and unit pairs (Room) and up to three recent tool ids (SharedPreferences;
   health tools are never saved there). None of it is sensitive, so both
-  cloud backup and device-to-device transfer include all of it.
+  cloud backup and device-to-device transfer include these three files.
+
+  Only these files are listed on purpose. The folders also hold the Room
+  -wal and -shm files, the WorkManager database and the Glance widget
+  state, which must not be restored on another install.
 
   See: https://developer.android.com/about/versions/12/backup-restore
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <include domain="database" path="." />
-        <include domain="sharedpref" path="." />
-        <include domain="file" path="datastore/" />
+        <include domain="database" path="calculator.db" />
+        <include domain="sharedpref" path="recent_tools.xml" />
+        <include domain="file" path="datastore/user_settings.preferences_pb" />
     </cloud-backup>
     <device-transfer>
-        <include domain="database" path="." />
-        <include domain="sharedpref" path="." />
-        <include domain="file" path="datastore/" />
+        <include domain="database" path="calculator.db" />
+        <include domain="sharedpref" path="recent_tools.xml" />
+        <include domain="file" path="datastore/user_settings.preferences_pb" />
     </device-transfer>
 </data-extraction-rules>
