@@ -7,7 +7,7 @@ patched on a best-effort basis until a clear cadence is established.
 
 | Version | Supported |
 |---------|-----------|
-| 0.x     | Yes (active development) |
+| 1.x     | Yes (latest release) |
 
 ## Reporting a vulnerability
 
