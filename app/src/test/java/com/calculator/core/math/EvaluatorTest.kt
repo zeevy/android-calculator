@@ -2,6 +2,7 @@ package com.calculator.core.math
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -366,5 +367,55 @@ class EvaluatorTest {
     @Test
     fun sineAtSixDigitsKeepsSix() {
         assertEquals("0.841471", plain(Evaluator(MathContext(6)), "sin(1)"))
+    }
+
+    @Test
+    fun `ln log and sqrt work above the Double range`() {
+        val ln = (evaluator.evaluate("ln(200!)") as EvaluationResult.Success).value.toDouble()
+        assertEquals(863.2319, ln, 1e-3)
+        val log = (evaluator.evaluate("log(200!)") as EvaluationResult.Success).value.toDouble()
+        assertEquals(374.9, log, 0.1)
+        val root = (evaluator.evaluate("sqrt(10^400)") as EvaluationResult.Success).value
+        assertEquals(0, BigDecimal("1E200").compareTo(root))
+        val oddRoot = (evaluator.evaluate("sqrt(10^401)") as EvaluationResult.Success).value.toDouble()
+        assertEquals(Math.sqrt(10.0) * 1e200, oddRoot / 1e0, 1e186)
+    }
+
+    @Test
+    fun `a whole power stays in BigDecimal`() {
+        assertEquals(0, BigDecimal("1E-400").compareTo((evaluator.evaluate("10^-400") as EvaluationResult.Success).value))
+        assertEquals(0, BigDecimal("1E23").compareTo((evaluator.evaluate("10^23") as EvaluationResult.Success).value))
+        assertEquals(0, BigDecimal("1E23").compareTo((Evaluator(MathContext(16)).evaluate("10^23") as EvaluationResult.Success).value))
+    }
+
+    @Test
+    fun `zero to a negative power is a division by zero`() {
+        assertInstanceOf(EvaluationResult.Error.DivisionByZero::class.java, evaluator.evaluate("0^-1"))
+    }
+
+    @Test
+    fun `a huge whole power is an overflow and returns quickly`() {
+        assertInstanceOf(EvaluationResult.Error.Domain::class.java, evaluator.evaluate("10^99999999999"))
+        assertInstanceOf(EvaluationResult.Success::class.java, evaluator.evaluate("10^999999"))
+        assertInstanceOf(EvaluationResult.Error.Domain::class.java, evaluator.evaluate("10^1000000"))
+    }
+
+    @Test
+    fun `small results of non trig functions are not snapped to zero`() {
+        val root = (evaluator.evaluate("sqrt(1E-25)") as EvaluationResult.Success).value.toDouble()
+        assertEquals(3.1622776601683795E-13, root, 1e-26)
+        val sine = (evaluator.evaluate("sin(1E-20)") as EvaluationResult.Success).value.toDouble()
+        assertEquals(1e-20, sine, 1e-30)
+    }
+
+    @Test
+    fun `tan is only undefined at the pole`() {
+        val value = (evaluator.evaluate("tan(1.57079632679)") as EvaluationResult.Success).value.toDouble()
+        assertTrue(value > 1.0e11)
+        assertInstanceOf(EvaluationResult.Error.Domain::class.java, evaluator.evaluate("tan(π÷2)"))
+        assertInstanceOf(
+            EvaluationResult.Error.Domain::class.java,
+            Evaluator(angleMode = AngleMode.Degree).evaluate("tan(90)"),
+        )
     }
 }

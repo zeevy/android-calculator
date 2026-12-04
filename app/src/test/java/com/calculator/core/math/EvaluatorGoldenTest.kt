@@ -505,7 +505,7 @@ class EvaluatorGoldenTest {
         "'(-0.5)!',                 Domain",
         "'10000!',                  Domain",
         // power producing infinity (Math.pow overflow at ~1e308)
-        "'10^1000',                 Domain",
+        "'10^1000000',              Domain",
         // syntax: empty parens, lonely operators, double dots
         "'()',                      Syntax",
         "'(())',                    Syntax",
