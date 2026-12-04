@@ -20,9 +20,9 @@ import java.time.LocalDateTime
  */
 data class TimezoneUiState(
     val fromZone: String = "UTC",
-    val fromTime: LocalDateTime = LocalDateTime.now(),
+    val fromTime: LocalDateTime,
     val toZone: String = "Asia/Kolkata",
-    val toTime: LocalDateTime = LocalDateTime.now(),
+    val toTime: LocalDateTime,
     val lastEdited: Side = Side.From,
     val pickerOpen: Picker? = null,
 ) {
