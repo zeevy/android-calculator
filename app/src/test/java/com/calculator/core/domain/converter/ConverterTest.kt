@@ -222,4 +222,25 @@ class ConverterTest {
             }
         }
     }
+
+    // Exact values, no tolerance: offset noise used to show 32 °F as
+    // 5.68434188608E-14 °C (issue 115).
+    @Test
+    fun `freezing point converts to exactly zero`() {
+        val c = unitOf(UnitCategory.Temperature, "°C")
+        val f = unitOf(UnitCategory.Temperature, "°F")
+        val k = unitOf(UnitCategory.Temperature, "K")
+        assertEquals(0.0, Converter.convert(32.0, f, c))
+        assertEquals(0.0, Converter.convert(273.15, k, c))
+        assertEquals(-40.0, Converter.convert(-40.0, f, c), 1e-12)
+        assertEquals(100.0, Converter.convert(212.0, f, c), 1e-12)
+        assertEquals(32.0, Converter.convert(0.0, c, f), 1e-12)
+    }
+
+    @Test
+    fun `a real small difference is kept`() {
+        val c = unitOf(UnitCategory.Temperature, "°C")
+        val f = unitOf(UnitCategory.Temperature, "°F")
+        assertEquals(0.000_555_555_6, Converter.convert(32.001, f, c), 1e-9)
+    }
 }
