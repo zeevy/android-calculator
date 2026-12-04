@@ -896,4 +896,30 @@ class BasicCalculatorViewModelTest {
             assertEquals("-5", state.expression)
         }
     }
+
+    @Nested
+    inner class PreviewFollowsSettings {
+        @Test
+        fun `the preview is recomputed when the precision changes`() {
+            val settings = FakeSettingsRepository()
+            val vm = basicCalculatorViewModel(settingsRepository = settings)
+            listOf("1", "÷", "3").forEach { vm.onEvent(BasicCalculatorEvent.Append(it)) }
+            val before = vm.state.value.liveResult
+            settings.snapshot.value = settings.snapshot.value.copy(precision = 5)
+            assertEquals("0.33333", vm.state.value.liveResult)
+            assertEquals("0.33333", vm.state.value.lastValidPreview)
+            assertTrue(before != vm.state.value.liveResult)
+        }
+
+        @Test
+        fun `the preview is recomputed when the angle mode changes`() {
+            val vm = viewModel
+            listOf("sin(", "9", "0", ")").forEach { vm.onEvent(BasicCalculatorEvent.Append(it)) }
+            val radians = vm.state.value.lastValidPreview
+            vm.onEvent(BasicCalculatorEvent.ToggleAngleMode)
+            assertEquals("1", vm.state.value.liveResult)
+            assertEquals("1", vm.state.value.lastValidPreview)
+            assertTrue(radians != "1")
+        }
+    }
 }

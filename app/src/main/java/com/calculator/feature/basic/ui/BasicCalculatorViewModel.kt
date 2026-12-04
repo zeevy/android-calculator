@@ -138,6 +138,12 @@ class BasicCalculatorViewModel
                     _state.update { it.copy(soundEnabled = s.sound, hapticsEnabled = s.haptics) }
                 }
             }
+            // A precision change, or the real value arriving after a restore
+            // that started at the default, would leave the preview at the
+            // old precision until the next key.
+            viewModelScope.launch {
+                precision.collect { _state.update { refreshPreview(it, it.angleMode).also(::persist) } }
+            }
         }
 
         /** Dispatch a user event - typically called from the UI on key press. */
@@ -355,12 +361,25 @@ class BasicCalculatorViewModel
                         AngleMode.Radian -> AngleMode.Degree
                         AngleMode.Degree -> AngleMode.Radian
                     }
-                current
-                    .copy(
-                        angleMode = next,
-                        liveResult = preview(current.expression, next),
-                    ).also(::persist)
+                refreshPreview(current.copy(angleMode = next), next).also(::persist)
             }
+
+        /**
+         * [state] with its preview worked out again for [angleMode] and the
+         * current precision. A result just shown by `=` (a repeat is armed)
+         * is not a preview and stays as it is.
+         */
+        private fun refreshPreview(
+            state: BasicCalculatorUiState,
+            angleMode: AngleMode,
+        ): BasicCalculatorUiState {
+            if (state.pendingRepeat != null) return state
+            val fresh = preview(state.expression, angleMode)
+            return state.copy(
+                liveResult = fresh,
+                lastValidPreview = holdPreview(state.expression, fresh, state.lastValidPreview),
+            )
+        }
 
         /** Add or subtract the current display value to the stored memory. */
         private fun memoryDelta(addToMemory: Boolean) =
