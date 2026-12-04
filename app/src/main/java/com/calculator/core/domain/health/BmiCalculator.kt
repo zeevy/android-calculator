@@ -66,10 +66,9 @@ object BmiCalculator {
 
     private fun computeFromMetric(heightM: Double, weightKg: Double): BmiResult {
         val bmi = weightKg / (heightM * heightM)
-        return BmiResult(
-            bmi = round(bmi * 100) / 100, // 2 dp - enough for category boundaries
-            category = categoryFor(bmi),
-        )
+        // Round first, so the category matches the value the user sees.
+        val rounded = round(bmi * 100) / 100
+        return BmiResult(bmi = rounded, category = categoryFor(rounded))
     }
 
     private fun categoryFor(bmi: Double): Category =
