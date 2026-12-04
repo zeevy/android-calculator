@@ -11,6 +11,7 @@ import com.calculator.core.domain.converter.Converter
 import com.calculator.core.domain.converter.ConverterUnit
 import com.calculator.core.domain.converter.UnitCategory
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,6 +25,7 @@ import javax.inject.Inject
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.log10
+import kotlin.math.pow
 
 /**
  * State holder for the Unit Converter.
@@ -57,6 +59,8 @@ class UnitConverterViewModel
                 ),
             )
         val state: StateFlow<UnitConverterUiState> = _state.asStateFlow()
+
+        private var categoryJob: Job? = null
 
         init {
             viewModelScope.launch {
@@ -99,11 +103,14 @@ class UnitConverterViewModel
          * output reflects the new units immediately.
          */
         fun selectCategory(category: UnitCategory) {
+            // A newer pick replaces an older one that is still loading, so a
+            // slow load of the first cannot overwrite the second.
+            categoryJob?.cancel()
             // Persist the choice so the next time the user opens the
             // converter they land on this category. Its own coroutine, so
             // the unit lookup below does not wait for the disk write.
             viewModelScope.launch { settings.setLastUnitCategory(category.name) }
-            viewModelScope.launch {
+            categoryJob = viewModelScope.launch {
                 val units = ConversionTable.unitsFor(category)
                 val saved = repository.recent(category)
                 // `firstOrNull` (not single()) because the saved symbol
@@ -240,13 +247,13 @@ class UnitConverterViewModel
                 }
                 when (current.lastEdited) {
                     UnitConverterUiState.PickerSide.From -> {
-                        val value = sourceValue ?: NumberFormatter.parseNumberInput(current.fromText)
+                        val value = sourceValue ?: parseUnitInput(current.fromText)
                             ?: return@update current.copy(toText = "", lastResult = null)
                         val raw = Converter.convert(value, from, to)
                         current.copy(toText = formatResult(raw, current.precision), lastResult = raw)
                     }
                     UnitConverterUiState.PickerSide.To -> {
-                        val value = NumberFormatter.parseNumberInput(current.toText)
+                        val value = parseUnitInput(current.toText)
                             ?: return@update current.copy(fromText = "", lastResult = null)
                         // Reverse direction: input now lives in `to` units,
                         // result lives in `from` units. Converter is
@@ -264,6 +271,20 @@ class UnitConverterViewModel
             const val KEY_LAST_EDITED = "units.lastEdited"
         }
     }
+
+/**
+ * Reads the text of a unit field. Besides a plain number it reads E
+ * notation such as `1.5E-5` (the form [formatResult] gives for very small
+ * and very large results), so a result can be edited after a swap.
+ */
+internal fun parseUnitInput(text: String): Double? {
+    NumberFormatter.parseNumberInput(text)?.let { return it }
+    val parts = text.trim().split('E', 'e')
+    if (parts.size != 2) return null
+    val mantissa = NumberFormatter.parseNumberInput(parts[0]) ?: return null
+    val exponent = parts[1].removePrefix("+").toIntOrNull() ?: return null
+    return (mantissa * 10.0.pow(exponent)).takeIf { it.isFinite() }
+}
 
 /**
  * Renders [value] to a string with [significantFigures] precision,

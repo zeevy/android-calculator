@@ -75,7 +75,7 @@ object ConversionTable {
             ConverterUnit("qt US", 0.946352946),
             ConverterUnit("pt US", 0.473176473),
             ConverterUnit("cup US", 0.2365882365),
-            ConverterUnit("fl oz US", 0.0295735296875),
+            ConverterUnit("fl oz US", 0.0295735295625),
             ConverterUnit("in³", 0.016387064),
             ConverterUnit("ft³", 28.316846592),
         )
@@ -113,7 +113,7 @@ object ConversionTable {
             ConverterUnit("km/h", 1.0 / 3.6),
             ConverterUnit("mph", 0.44704),
             ConverterUnit("ft/s", 0.3048),
-            ConverterUnit("kn", 0.514444444444),
+            ConverterUnit("kn", 1852.0 / 3600.0),
         )
 
     // ---- Time (canonical: second). Month is the 30-day approximation;

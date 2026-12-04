@@ -301,10 +301,53 @@ class UnitConverterViewModelTest {
             )
         }
 
+    @Test
+    fun `a result in E notation can be read back after a swap`() =
+        runTest(dispatcher) {
+            advanceUntilIdle()
+            viewModel.selectCategory(UnitCategory.Length)
+            advanceUntilIdle()
+            viewModel.setFromInput("0.000015")
+            advanceUntilIdle()
+            // m to km: 1.5E-5 m is 1.5E-8 km, shown in E notation.
+            assertEquals("1.5E-8", viewModel.state.value.toText)
+            viewModel.swap()
+            advanceUntilIdle()
+            assertEquals("1.5E-8", viewModel.state.value.fromText)
+            assertEquals("1.5E-5", viewModel.state.value.toText)
+            // Editing the E notation text still converts.
+            viewModel.setFromInput("2.5E-8")
+            advanceUntilIdle()
+            assertEquals("2.5E-5", viewModel.state.value.toText)
+        }
+
+    @Test
+    fun `E notation text reads as a number`() {
+        assertEquals(1.5e-5, parseUnitInput("1.5E-5")!!, 1e-20)
+        assertEquals(2e20, parseUnitInput("2E+20")!!, 1e5)
+        assertEquals(null, parseUnitInput("1E"))
+        assertEquals(null, parseUnitInput("E5"))
+    }
+
+    @Test
+    fun `the last category tapped wins even when an older load is slower`() =
+        runTest(dispatcher) {
+            advanceUntilIdle()
+            repo.delays[UnitCategory.Mass] = 1_000L
+            viewModel.selectCategory(UnitCategory.Mass)
+            viewModel.selectCategory(UnitCategory.Volume)
+            advanceUntilIdle()
+            assertEquals(UnitCategory.Volume, viewModel.state.value.category)
+        }
+
     private class FakeRepo : UnitConverterRepository {
         val records = mutableMapOf<UnitCategory, Pair<String, String>>()
+        val delays = mutableMapOf<UnitCategory, Long>()
 
-        override suspend fun recent(category: UnitCategory): Pair<String, String>? = records[category]
+        override suspend fun recent(category: UnitCategory): Pair<String, String>? {
+            delays[category]?.let { kotlinx.coroutines.delay(it) }
+            return records[category]
+        }
 
         override suspend fun record(category: UnitCategory, fromSymbol: String, toSymbol: String) {
             records[category] = fromSymbol to toSymbol

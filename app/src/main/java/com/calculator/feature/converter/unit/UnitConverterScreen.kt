@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -172,7 +173,7 @@ private fun CategoryDropdown(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .clickable { sheetOpen = true }
+                .clickable(role = Role.Button) { sheetOpen = true }
                 .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Text(
@@ -215,7 +216,7 @@ private fun CategoryDropdown(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     onSelect(category)
                                     sheetOpen = false
                                 }.padding(horizontal = 24.dp, vertical = 14.dp),
@@ -322,7 +323,7 @@ private fun UnitChooser(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .clickable(onClick = onClick)
+                .clickable(role = Role.Button, onClick = onClick)
                 .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -369,7 +370,7 @@ private fun UnitPickerSheet(
                         Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .clickable { onPick(unit) }
+                            .clickable(role = Role.Button) { onPick(unit) }
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

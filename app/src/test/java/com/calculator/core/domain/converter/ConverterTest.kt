@@ -29,6 +29,20 @@ class ConverterTest {
     }
 
     @Test
+    fun `1 US fluid ounce is exactly 29 point 5735295625 mL`() {
+        val floz = unitOf(UnitCategory.Volume, "fl oz US")
+        val litre = unitOf(UnitCategory.Volume, "L")
+        near(Converter.convert(1.0, floz, litre), 0.0295735295625, 1e-15)
+    }
+
+    @Test
+    fun `1 knot is exactly 1852 over 3600 m per s`() {
+        val kn = unitOf(UnitCategory.Speed, "kn")
+        val ms = unitOf(UnitCategory.Speed, "m/s")
+        near(Converter.convert(3600.0, kn, ms), 1852.0, 1e-12)
+    }
+
+    @Test
     fun `1 mile equals 1609 point 344 m`() {
         val mi = unitOf(UnitCategory.Length, "mi")
         val m = unitOf(UnitCategory.Length, "m")
