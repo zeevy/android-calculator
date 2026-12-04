@@ -66,3 +66,20 @@ class GstInputTest {
         assertEquals(R.string.input_error_too_large, error.message)
     }
 }
+
+/** The computed amount field is blank while the input is invalid. */
+class GstFieldTextTest {
+    private val bad = InputResult.Invalid(R.string.gst_rate, R.string.input_error_required)
+
+    @Test
+    fun `computed gross is blank when net is the source and input is invalid`() {
+        assertEquals("", gstGrossFieldText(bad, "1180", grossIsSource = false))
+        assertEquals("1000", gstNetFieldText(bad, "1000", grossIsSource = false))
+    }
+
+    @Test
+    fun `computed net is blank when gross is the source and input is invalid`() {
+        assertEquals("", gstNetFieldText(bad, "1000", grossIsSource = true))
+        assertEquals("1180", gstGrossFieldText(bad, "1180", grossIsSource = true))
+    }
+}

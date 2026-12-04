@@ -55,3 +55,17 @@ internal fun gstInput(
         ),
     )
 }
+
+/** Text for the net field: computed when gross is the source, blank when that cannot be computed. */
+internal fun gstNetFieldText(
+    input: InputResult<GstInput>,
+    typed: String,
+    grossIsSource: Boolean,
+): String = (input as? InputResult.Ok)?.value?.netText ?: if (grossIsSource) "" else typed
+
+/** Text for the gross field: computed when net is the source, blank when that cannot be computed. */
+internal fun gstGrossFieldText(
+    input: InputResult<GstInput>,
+    typed: String,
+    grossIsSource: Boolean,
+): String = (input as? InputResult.Ok)?.value?.grossText ?: if (grossIsSource) typed else ""
