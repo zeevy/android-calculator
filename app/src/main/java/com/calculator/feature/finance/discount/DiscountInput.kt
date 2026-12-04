@@ -56,3 +56,17 @@ internal fun discountInput(
         ),
     )
 }
+
+/** Text for the percent field: computed when final price is the source, blank when that cannot be computed. */
+internal fun discountPercentFieldText(
+    input: InputResult<DiscountInput>,
+    typed: String,
+    finalIsSource: Boolean,
+): String = (input as? InputResult.Ok)?.value?.percentText ?: if (finalIsSource) "" else typed
+
+/** Text for the final price field: computed when percent is the source, blank when that cannot be computed. */
+internal fun discountFinalFieldText(
+    input: InputResult<DiscountInput>,
+    typed: String,
+    finalIsSource: Boolean,
+): String = (input as? InputResult.Ok)?.value?.finalText ?: if (finalIsSource) typed else ""

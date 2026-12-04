@@ -70,3 +70,20 @@ class DiscountInputTest {
         )
     }
 }
+
+/** The computed field is blank while the input is invalid. */
+class DiscountFieldTextTest {
+    private val bad = InputResult.Invalid(R.string.discount_mrp, R.string.input_error_required)
+
+    @Test
+    fun `computed final price is blank when percent is the source`() {
+        assertEquals("", discountFinalFieldText(bad, "1600", finalIsSource = false))
+        assertEquals("20", discountPercentFieldText(bad, "20", finalIsSource = false))
+    }
+
+    @Test
+    fun `computed percent is blank when final price is the source`() {
+        assertEquals("", discountPercentFieldText(bad, "20", finalIsSource = true))
+        assertEquals("1600", discountFinalFieldText(bad, "1600", finalIsSource = true))
+    }
+}

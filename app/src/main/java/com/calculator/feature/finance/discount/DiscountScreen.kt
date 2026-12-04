@@ -67,7 +67,7 @@ fun DiscountScreen(onOpenMenu: () -> Unit) {
             )
             LifeCalcNumberField(
                 label = stringResource(R.string.discount_percent),
-                value = output?.percentText ?: percentOff,
+                value = discountPercentFieldText(input, percentOff, finalIsSource),
                 onValueChange = {
                     percentOff = it
                     finalIsSource = false
@@ -77,7 +77,7 @@ fun DiscountScreen(onOpenMenu: () -> Unit) {
             )
             LifeCalcNumberField(
                 label = stringResource(R.string.discount_final),
-                value = output?.finalText ?: finalPrice,
+                value = discountFinalFieldText(input, finalPrice, finalIsSource),
                 onValueChange = {
                     finalPrice = it
                     finalIsSource = true
