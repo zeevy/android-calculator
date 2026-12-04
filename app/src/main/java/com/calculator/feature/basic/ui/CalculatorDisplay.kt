@@ -158,7 +158,8 @@ internal fun DisplaySection(
                     },
                 )
             }
-            if (state.memory != BigDecimal.ZERO) {
+            // signum, not equals: equals also compares the scale, so 0.0 != 0.
+            if (state.memory.signum() != 0) {
                 AssistChip(
                     onClick = { onEvent(BasicCalculatorEvent.MemoryRecall) },
                     label = { Text("M") },

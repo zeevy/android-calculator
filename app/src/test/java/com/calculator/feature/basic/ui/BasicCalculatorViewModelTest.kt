@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
+import java.math.BigDecimal
 
 /**
  * Behavioural tests for [BasicCalculatorViewModel].
@@ -702,6 +703,15 @@ class BasicCalculatorViewModelTest {
             type("3")
             viewModel.onEvent(BasicCalculatorEvent.MemorySubtract)
             assertEquals("7", state.memory.toPlainString())
+        }
+
+        @Test
+        fun `memory back to zero with decimals is plain zero`() {
+            type("1", ".", "5")
+            viewModel.onEvent(BasicCalculatorEvent.MemoryAdd)
+            viewModel.onEvent(BasicCalculatorEvent.MemorySubtract)
+            // equals, not compareTo: the M chip must not see 0.0 as set.
+            assertEquals(BigDecimal.ZERO, state.memory)
         }
 
         @Test

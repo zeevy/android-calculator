@@ -367,7 +367,8 @@ class BasicCalculatorViewModel
             _state.update { current ->
                 val currentValue = currentDisplayValue(current) ?: return@update current
                 val nextMemory =
-                    if (addToMemory) current.memory + currentValue else current.memory - currentValue
+                    (if (addToMemory) current.memory + currentValue else current.memory - currentValue)
+                        .let { if (it.signum() == 0) BigDecimal.ZERO else it }
                 current.copy(memory = nextMemory).also(::persist)
             }
 
