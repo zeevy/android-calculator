@@ -1,13 +1,17 @@
 package com.calculator
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -97,6 +101,14 @@ private fun ThemedCalculatorRoot(
             UserSettings.ThemeOption.Light -> false
             UserSettings.ThemeOption.Dark -> true
         }
+    // enableEdgeToEdge() in onCreate follows the system night mode. Set
+    // the bar icons again from the app's own theme, so a Dark app on a
+    // light phone does not get dark icons on a dark bar.
+    val activity = LocalActivity.current as? ComponentActivity
+    LaunchedEffect(activity, darkTheme) {
+        val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme }
+        activity?.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+    }
     CalculatorTheme(
         darkTheme = darkTheme,
         dynamicColor = settings.dynamicColor,
