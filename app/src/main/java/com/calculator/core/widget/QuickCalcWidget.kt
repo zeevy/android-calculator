@@ -38,15 +38,13 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
+import com.calculator.core.common.format.messageRes
 import com.calculator.core.data.di.SettingsEntryPoint
-import com.calculator.core.math.AngleMode
-import com.calculator.core.math.EvaluationResult
-import com.calculator.core.math.Evaluator
+import com.calculator.core.math.EqualsOutcome
 import com.calculator.core.math.ExpressionEditor
+import com.calculator.core.math.evaluateEquals
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.first
-import java.math.MathContext
-import java.math.RoundingMode
 
 /**
  * A pocket-calculator-shaped home-screen widget.
@@ -57,7 +55,7 @@ import java.math.RoundingMode
  * [WidgetKeyAction], which mutates the expression and triggers a
  * recomposition.
  *
- * The widget runs the same [Evaluator] the main app uses (no special
+ * The widget runs the same evaluator the main app uses (no special
  * widget-only math path) - pressing `=` evaluates the expression and
  * replaces it with the canonical result.
  */
@@ -92,10 +90,14 @@ private val ExpressionKey = stringPreferencesKey("widget.expression")
 // digit starts over (the same rule as the app's keypad).
 private val AfterEqualsKey = booleanPreferencesKey("widget.afterEquals")
 
+// Message of the last failed `=`, shown instead of the expression until the next key.
+private val ErrorKey = stringPreferencesKey("widget.error")
+
 @androidx.compose.runtime.Composable
 private fun WidgetContent() {
     val prefs = currentState<Preferences>()
     val expression = prefs[ExpressionKey].orEmpty()
+    val error = prefs[ErrorKey]
 
     Column(
         modifier =
@@ -121,12 +123,13 @@ private fun WidgetContent() {
             contentAlignment = Alignment.CenterEnd,
         ) {
             Text(
-                text = expression.ifEmpty { "0" },
+                text = widgetDisplayText(expression, error),
                 maxLines = 1,
                 style =
                     TextStyle(
                         color = GlanceTheme.colors.onSurfaceVariant,
-                        fontSize = 24.sp,
+                        // A sentence does not fit at number size.
+                        fontSize = if (error != null) 14.sp else 24.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.End,
                     ),
@@ -199,7 +202,7 @@ private fun KeyBox(key: WKey, modifier: GlanceModifier) {
 
 /**
  * Handles a single widget key press with the app's own input rules
- * ([ExpressionEditor]) and [Evaluator], at the precision chosen in
+ * ([ExpressionEditor]) and [evaluateEquals], at the precision chosen in
  * Settings, so widget math behaves exactly like the in-app calculator.
  */
 class WidgetKeyAction : ActionCallback {
@@ -219,13 +222,24 @@ class WidgetKeyAction : ActionCallback {
         updateAppWidgetState(context, glanceId) { prefs ->
             val current = prefs[ExpressionKey].orEmpty()
             val afterEquals = prefs[AfterEqualsKey] ?: false
+            prefs.remove(ErrorKey)
             when (label) {
                 "C" -> prefs[ExpressionKey] = ""
                 "⌫" -> prefs[ExpressionKey] = current.dropLast(1)
                 "=" -> {
-                    val result = evaluate(current, precision)
-                    prefs[ExpressionKey] = result ?: current
-                    prefs[AfterEqualsKey] = result != null
+                    if (current.isBlank()) return@updateAppWidgetState
+                    // On an error the expression stays, so the user can fix the
+                    // typo and press `=` again.
+                    when (val outcome = evaluateEquals(current, pendingRepeat = null, precision = precision)) {
+                        is EqualsOutcome.Success -> {
+                            prefs[ExpressionKey] = outcome.resultText
+                            prefs[AfterEqualsKey] = true
+                        }
+                        is EqualsOutcome.Failure -> {
+                            prefs[ErrorKey] = context.getString(outcome.error.messageRes())
+                            prefs[AfterEqualsKey] = false
+                        }
+                    }
                     return@updateAppWidgetState
                 }
                 else -> prefs[ExpressionKey] = ExpressionEditor.append(current, label, afterEquals)
@@ -233,29 +247,6 @@ class WidgetKeyAction : ActionCallback {
             prefs[AfterEqualsKey] = false
         }
         QuickCalcWidget().update(context, glanceId)
-    }
-
-    /**
-     * Evaluate the expression the way `=` does in the app (closing open
-     * parentheses, completing a trailing operator).
-     *
-     * @return the result, or null on an error. The expression is then
-     *   left unchanged rather than wiped - the user just typed it and
-     *   can fix the typo and press `=` again.
-     */
-    private fun evaluate(
-        expression: String,
-        precision: Int,
-    ): String? {
-        if (expression.isBlank()) return null
-        val (toEvaluate, _) = ExpressionEditor.completeForEquals(expression)
-        // Radian mode is fixed because the widget has no scientific keys.
-        val evaluator =
-            Evaluator(mathContext = MathContext(precision, RoundingMode.HALF_EVEN), angleMode = AngleMode.Radian)
-        return when (val result = evaluator.evaluate(toEvaluate)) {
-            is EvaluationResult.Success -> ExpressionEditor.resultText(result.value)
-            is EvaluationResult.Error -> null
-        }
     }
 
     companion object {

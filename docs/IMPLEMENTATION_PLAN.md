@@ -78,7 +78,7 @@ Update this file in the same change that completes a checkbox. Do not retro-edit
 - [x] **Real-calculator input rules**: consecutive-operator collapse, leading-operator drop with `-` exception, single decimal per number segment, leading-`.` auto-zero, after-`=` chain vs fresh-start, trailing-operator auto-complete, repeat-`=` re-applies last `op+operand` for `+ - × ÷`
 - [x] Result formatting: `stripTrailingZeros()` so `1.5+2.5` shows `4` not `4.0`
 - [x] Unary-minus support: leading `-`, after an operator (`2*-3 = -6`, with the keypad's collapse rule the user types `2 × ( - 3 )`), before a paren (`-(2+3) = -5`), and chained (`--5 = 5` engine-level)
-- [x] Percentage key (`%`) - postfix `÷100` semantics; keypad has a `%` button in the top row
+- [x] Percentage key (`%`) - postfix `÷100` on its own operand; after `+` or `-` it is a share of the left side; keypad has a `%` button in the top row
 - [x] Leading-zero trim (`05` → `5`, `1+05` → `1+5`, but `0.5` is preserved)
 - [x] Auto-close unbalanced parens on `=` (e.g. `(1+2` evaluates as `(1+2)`)
 - [x] Clear-on-error UX (digit/operator after an error message clears it - test in `Errors > error clears once the user starts typing again`)
@@ -112,7 +112,7 @@ Update this file in the same change that completes a checkbox. Do not retro-edit
 - [x] Chained unary minus: `--5 = 5`
 - [x] Unary minus before parens: `-(2+3) = -5`, `10+-(2+3) = 5`
 - [x] Percentage standalone: `5% = 0.05`
-- [x] Percentage with `+`: `100+10% = 100.1` (postfix-divide semantics, documented)
+- [x] Percentage with `+`: `100+10% = 110` (10% of 100 is added, as on phone calculators)
 - [x] Percentage with `×`: `100×10% = 10` (matches iOS for this case)
 - [x] Percentage inside parens: `(2+3)% = 0.05`
 - [x] Locale formatting: `1234.5` rendered as `1,234.5` in en-IN, `1.234,5` in de-DE - via `NumberFormatterTest` (en-US/en-IN/de-DE assertions in `app/src/test/java/com/calculator/core/common/format/NumberFormatterTest.kt`)
@@ -203,7 +203,7 @@ Update this file in the same change that completes a checkbox. Do not retro-edit
 ##### Percent
 
 - [x] Bare `N%` equals `N/100` (`50% = 0.5`)
-- [x] Percent after `+` behaves as postfix divide (`100+10% = 100.1`)
+- [x] Percent after `+` adds that share of the left side (`100+10% = 110`)
 - [x] Percent after `×` matches iOS arithmetic (`100×10% = 10`)
 
 ##### Auto-close parens

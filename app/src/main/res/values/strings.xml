@@ -221,6 +221,8 @@
     <string name="tipsplit_tip_amount_input">Tip amount</string>
     <string name="tipsplit_people">People</string>
     <string name="tipsplit_round_up">Round up per person</string>
+    <string name="tipsplit_fewer_people">Fewer people</string>
+    <string name="tipsplit_more_people">More people</string>
     <string name="tipsplit_tip_amount">Tip amount</string>
     <string name="tipsplit_total">Total</string>
     <string name="tipsplit_per_person">Per person</string>
@@ -543,6 +545,5 @@
     <string name="basic_key_sqrt">Square root</string>
     <string name="basic_key_log">Log base 10</string>
     <string name="basic_key_ln">Natural log</string>
-    <string name="basic_key_clear_all">Clear all</string>
     <string name="floating_close">Close floating calculator</string>
 </resources>

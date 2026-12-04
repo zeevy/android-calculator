@@ -63,4 +63,22 @@ class AgeCalculatorTest {
         val result = AgeCalculator.compute(LocalDate.of(2000, 2, 29), LocalDate.of(2027, 2, 28))
         assertEquals(0, result.daysToNextBirthday)
     }
+
+    @Test
+    fun `a Feb 29 birthday counts as a full year on Feb 28 of a common year`() {
+        val result = AgeCalculator.compute(LocalDate.of(2000, 2, 29), LocalDate.of(2001, 2, 28))
+        assertEquals(1, result.years)
+        assertEquals(0, result.months)
+        assertEquals(0, result.days)
+        assertEquals(0, result.daysToNextBirthday)
+    }
+
+    @Test
+    fun `a Feb 29 birthday is one day short of a year on Feb 27 of a common year`() {
+        val result = AgeCalculator.compute(LocalDate.of(2000, 2, 29), LocalDate.of(2001, 2, 27))
+        assertEquals(0, result.years)
+        assertEquals(11, result.months)
+        assertEquals(29, result.days)
+        assertEquals(1, result.daysToNextBirthday)
+    }
 }

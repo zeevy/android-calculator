@@ -20,6 +20,7 @@ import com.calculator.R
 import com.calculator.core.common.format.NumberFormatter
 import com.calculator.core.common.input.InputResult
 import com.calculator.core.designsystem.component.LifeCalcCard
+import com.calculator.core.designsystem.component.LifeCalcInvalidText
 import com.calculator.core.designsystem.component.LifeCalcNumberField
 import com.calculator.core.designsystem.component.LifeCalcOutputRow
 import com.calculator.core.designsystem.component.LifeCalcSectionLabel
@@ -193,11 +194,7 @@ private fun <T> ResultCard(
         LifeCalcSectionLabel(stringResource(R.string.deposit_section_result))
         when (input) {
             is InputResult.Invalid ->
-                Text(
-                    text = stringResource(R.string.deposit_error_invalid),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.error,
-                )
+                LifeCalcInvalidText(stringResource(R.string.deposit_error_invalid))
             is InputResult.Ok -> rows(input.value)
         }
         Text(

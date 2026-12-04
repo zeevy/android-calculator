@@ -21,11 +21,10 @@ See [REQUIREMENTS.md](REQUIREMENTS.md) for the full product specification - it i
 | Navigation | Navigation Compose with **type-safe routes** (serializable route classes) |
 | DI | Hilt |
 | Async | Kotlin Coroutines + Flow |
-| Persistence | Room (history, recent unit pairs) + DataStore Preferences (user settings and per-tool memory) |
+| Persistence | Room (history, recent unit pairs) + DataStore Preferences (user settings and per-tool memory) + one SharedPreferences file, `recent_tools` (up to three recent tool ids for launcher shortcuts) |
 | Network | None. App is fully offline; no `INTERNET` permission. It declares only the floating calculator permissions (see [Things to know](#things-to-know-gotchas)). |
 | Math engine | Custom evaluator: `BigDecimal` for arithmetic, bounded `Double` with rounding for transcendentals (sin/cos/log/exp). Revisit BigMath-style libs only if precision bugs appear. |
 | Build | Gradle Kotlin DSL, **Version Catalogs** (`gradle/libs.versions.toml`), R8 minification + resource shrinking on release |
-| Performance | AndroidX Startup for lightweight init |
 | Widgets | Jetpack **Glance** (not legacy RemoteViews) |
 | Splash | AndroidX SplashScreen API + adaptive icon |
 | Testing | **JUnit5** (unit, via `android-junit5` plugin), **JUnit4 + Robolectric** (Compose UI tests on the JVM), Turbine, MockK. No instrumented tests yet |
@@ -54,7 +53,7 @@ app/
       floating/         # floating overlay calculator (foreground service)
       settings/         # settings + about sheet
     core/
-      math/             # Expression parser + evaluator (pure Kotlin, no Android deps); di/
+      math/             # Expression parser + evaluator (pure Kotlin, no Android deps)
       data/             # Room DB, DAOs, DataStore (history/, converter/, settings/, tape/, db/, di/)
       domain/           # Pure Kotlin calculators (converter/, datetime/, health/, math/, finance/)
       designsystem/     # theme/ (colors, typography) + component/ (scaffold, cards, fields, date picker)

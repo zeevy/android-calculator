@@ -1,8 +1,6 @@
 package com.calculator.feature.finance.profit
 
 import androidx.annotation.StringRes
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +12,7 @@ import com.calculator.R
 import com.calculator.core.common.format.NumberFormatter
 import com.calculator.core.common.input.InputResult
 import com.calculator.core.designsystem.component.LifeCalcCard
+import com.calculator.core.designsystem.component.LifeCalcInvalidText
 import com.calculator.core.designsystem.component.LifeCalcNumberField
 import com.calculator.core.designsystem.component.LifeCalcOutputRow
 import com.calculator.core.designsystem.component.LifeCalcSectionLabel
@@ -93,11 +92,7 @@ fun ProfitScreen(onOpenMenu: () -> Unit) {
             LifeCalcSectionLabel(stringResource(R.string.profit_section_result))
             when (input) {
                 is InputResult.Invalid ->
-                    Text(
-                        text = stringResource(R.string.profit_error_invalid),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
+                    LifeCalcInvalidText(stringResource(R.string.profit_error_invalid))
                 is InputResult.Ok ->
                     when {
                         mode != ProfitMode.Prices -> SellingRows(input.value, showMargin = mode == ProfitMode.Markup)

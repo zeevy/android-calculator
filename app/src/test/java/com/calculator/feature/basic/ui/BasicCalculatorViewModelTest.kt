@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
+import java.math.BigDecimal
 
 /**
  * Behavioural tests for [BasicCalculatorViewModel].
@@ -573,10 +574,10 @@ class BasicCalculatorViewModelTest {
         }
 
         @Test
-        fun `percent after plus behaves as postfix divide`() {
+        fun `percent after plus adds that share of the left side`() {
             type("1", "0", "0", "+", "1", "0", "%")
             equals()
-            assertEquals("100.1", state.expression)
+            assertEquals("110", state.expression)
         }
 
         @Test
@@ -702,6 +703,15 @@ class BasicCalculatorViewModelTest {
             type("3")
             viewModel.onEvent(BasicCalculatorEvent.MemorySubtract)
             assertEquals("7", state.memory.toPlainString())
+        }
+
+        @Test
+        fun `memory back to zero with decimals is plain zero`() {
+            type("1", ".", "5")
+            viewModel.onEvent(BasicCalculatorEvent.MemoryAdd)
+            viewModel.onEvent(BasicCalculatorEvent.MemorySubtract)
+            // equals, not compareTo: the M chip must not see 0.0 as set.
+            assertEquals(BigDecimal.ZERO, state.memory)
         }
 
         @Test
@@ -884,6 +894,32 @@ class BasicCalculatorViewModelTest {
             assertEquals("5", state.expression)
             signFlip()
             assertEquals("-5", state.expression)
+        }
+    }
+
+    @Nested
+    inner class PreviewFollowsSettings {
+        @Test
+        fun `the preview is recomputed when the precision changes`() {
+            val settings = FakeSettingsRepository()
+            val vm = basicCalculatorViewModel(settingsRepository = settings)
+            listOf("1", "÷", "3").forEach { vm.onEvent(BasicCalculatorEvent.Append(it)) }
+            val before = vm.state.value.liveResult
+            settings.snapshot.value = settings.snapshot.value.copy(precision = 5)
+            assertEquals("0.33333", vm.state.value.liveResult)
+            assertEquals("0.33333", vm.state.value.lastValidPreview)
+            assertTrue(before != vm.state.value.liveResult)
+        }
+
+        @Test
+        fun `the preview is recomputed when the angle mode changes`() {
+            val vm = viewModel
+            listOf("sin(", "9", "0", ")").forEach { vm.onEvent(BasicCalculatorEvent.Append(it)) }
+            val radians = vm.state.value.lastValidPreview
+            vm.onEvent(BasicCalculatorEvent.ToggleAngleMode)
+            assertEquals("1", vm.state.value.liveResult)
+            assertEquals("1", vm.state.value.lastValidPreview)
+            assertTrue(radians != "1")
         }
     }
 }

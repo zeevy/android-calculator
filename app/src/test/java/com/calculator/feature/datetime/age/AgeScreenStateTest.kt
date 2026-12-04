@@ -32,4 +32,12 @@ class AgeScreenStateTest {
 
         composeRule.onNodeWithText("Saturday, 20 January 1990").assertExists()
     }
+
+    @Test
+    @Config(qualifiers = "hi-rIN")
+    fun weekdayOfBirthIsInTheDeviceLanguage() {
+        composeRule.setContent { AgeScreen(onOpenMenu = {}) }
+        // 15 January 1990 was a Monday; the Hindi name is "सोमवार".
+        composeRule.onNodeWithText("सोमवार").assertExists()
+    }
 }

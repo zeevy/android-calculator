@@ -7,13 +7,20 @@ import java.math.BigDecimal
  *
  * Tokens are deliberately coarse: the expression grammar covers numbers,
  * binary operators, parentheses, and named functions like `sin(...)`.
- * Unary minus is handled at the tokenizer level by inspecting the previous
- * token, so it does not require a dedicated [Token] variant.
+ * A unary minus right before a plain number is folded into the literal;
+ * any other unary minus becomes [Negate].
  */
 sealed interface Token {
-    /** A decimal literal. */
+    /**
+     * A decimal literal.
+     *
+     * @property exact false for a constant such as π or e, which only holds
+     *   the first digits of the real value. A result built from it is
+     *   rounded to the evaluator's precision.
+     */
     data class Number(
         val value: BigDecimal,
+        val exact: Boolean = true,
     ) : Token
 
     /** Binary operator. See [Operator.symbol] for the supported set. */
@@ -38,6 +45,21 @@ sealed interface Token {
      * it consumes exactly one value off the RPN stack.
      */
     data object Factorial : Token
+
+    /**
+     * Postfix percent (`%`). Divides only the operand right before it by
+     * 100, so `10÷5%` is `10÷0.05 = 200`. After `+` or `-` it is a share of
+     * the left side: `100+10%` is `100 + 10% of 100 = 110`.
+     */
+    data object Percent : Token
+
+    /**
+     * Prefix unary minus before a bracket, a function, a constant or a
+     * literal that is followed by `^` or `!`. It binds tighter than `×`
+     * and `÷` but looser than `^` and `!`, so `10÷-(2+3)` is `-2` and
+     * `-2^2` is `-4`.
+     */
+    data object Negate : Token
 }
 
 /**

@@ -140,7 +140,7 @@ class EvaluatorGoldenTest {
         "'5%',                      0.05",
         "'50%',                     0.5",
         "'100%',                    1",
-        "'200+10%',                 200.1",
+        "'200+10%',                 220",
         "'5%×2',                    0.1",
         // long chains
         "'1+2+3+4+5+6+7+8+9+10',    55",
@@ -475,6 +475,12 @@ class EvaluatorGoldenTest {
         assertInstanceOf(EvaluationResult.Error.Domain::class.java, result)
     }
 
+    @ParameterizedTest(name = "tan({0}) is undefined")
+    @CsvSource("990", "1170", "3690", "-990", "36090")
+    fun tanOfLargeOddRightAnglesIsDomainError(degrees: String) {
+        assertInstanceOf(EvaluationResult.Error.Domain::class.java, deg.evaluate("tan($degrees)"))
+    }
+
     @DisplayName("error paths")
     @ParameterizedTest(name = "{0} -> {1}")
     @CsvSource(
@@ -505,7 +511,7 @@ class EvaluatorGoldenTest {
         "'(-0.5)!',                 Domain",
         "'10000!',                  Domain",
         // power producing infinity (Math.pow overflow at ~1e308)
-        "'10^1000',                 Domain",
+        "'10^1000000',              Domain",
         // syntax: empty parens, lonely operators, double dots
         "'()',                      Syntax",
         "'(())',                    Syntax",

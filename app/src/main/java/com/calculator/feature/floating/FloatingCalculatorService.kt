@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.IBinder
@@ -26,15 +27,13 @@ import com.calculator.R
 import com.calculator.core.common.format.messageRes
 import com.calculator.core.data.di.SettingsEntryPoint
 import com.calculator.core.data.settings.UserSettings
-import com.calculator.core.math.EvaluationResult
-import com.calculator.core.math.Evaluator
+import com.calculator.core.math.EqualsOutcome
 import com.calculator.core.math.ExpressionEditor
+import com.calculator.core.math.evaluateEquals
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import java.math.MathContext
-import java.math.RoundingMode
 
 /**
  * Hosts the floating calculator overlay.
@@ -43,7 +42,7 @@ import java.math.RoundingMode
  * exists only so the system keeps the window alive once the user
  * leaves the app. A drag handler on the header rewrites the
  * `WindowManager.LayoutParams.x`/`y`. The keypad builds an expression
- * with the shared [ExpressionEditor] and evaluates it with [Evaluator],
+ * with the shared [ExpressionEditor] and evaluates it with [evaluateEquals],
  * so it follows the same rules (operator precedence included) as the
  * app; only the window is View-based, because Compose needs more setup
  * outside an Activity.
@@ -107,6 +106,12 @@ class FloatingCalculatorService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // Wait for the window to be laid out at the new size before clamping.
+        overlayView?.post { clampOverlayToScreen() }
+    }
 
     // ----- Overlay setup -----
 
@@ -178,9 +183,33 @@ class FloatingCalculatorService : Service() {
                     overlayView?.let { windowManager.updateViewLayout(it, params) }
                     true
                 }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    // Do not leave the window dragged off screen.
+                    clampOverlayToScreen()
+                    true
+                }
                 else -> false
             }
         }
+    }
+
+    /** Moves the window back inside the display, if a drag or a rotation pushed it out. */
+    private fun clampOverlayToScreen() {
+        val view = overlayView ?: return
+        val params = layoutParams ?: return
+        val screen = windowManager.currentWindowMetrics.bounds
+        val clamped =
+            clampToScreen(
+                position = OverlayPosition(params.x, params.y),
+                windowWidth = view.width,
+                windowHeight = view.height,
+                screenWidth = screen.width(),
+                screenHeight = screen.height(),
+            )
+        if (clamped.x == params.x && clamped.y == params.y) return
+        params.x = clamped.x
+        params.y = clamped.y
+        windowManager.updateViewLayout(view, params)
     }
 
     private fun wireButtons(root: View) {
@@ -229,14 +258,12 @@ class FloatingCalculatorService : Service() {
 
     private fun onEquals() {
         if (expression.isBlank()) return
-        val (toEvaluate, _) = ExpressionEditor.completeForEquals(expression)
-        val evaluator = Evaluator(mathContext = MathContext(precision, RoundingMode.HALF_EVEN))
-        when (val result = evaluator.evaluate(toEvaluate)) {
-            is EvaluationResult.Success -> {
-                expression = ExpressionEditor.resultText(result.value)
+        when (val outcome = evaluateEquals(expression, pendingRepeat = null, precision = precision)) {
+            is EqualsOutcome.Success -> {
+                expression = outcome.resultText
                 afterEquals = true
             }
-            is EvaluationResult.Error -> errorText = getString(result.messageRes())
+            is EqualsOutcome.Failure -> errorText = getString(outcome.error.messageRes())
         }
         renderDisplay()
     }

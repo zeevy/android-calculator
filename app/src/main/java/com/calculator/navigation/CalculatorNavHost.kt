@@ -55,24 +55,29 @@ import java.util.Locale
  * that each tool reads as a standalone page reached via the hamburger
  * menu rather than a stack of forward navigations.
  *
- * @param startDestinationHint Optional launcher-shortcut hint; if set
- *   to a recognised value ("units"), the corresponding screen is
- *   pushed onto the back stack right after the basic calculator so
- *   back returns to the calculator instead of leaving the app.
+ * @param shortcut The latest launcher-shortcut request, or null. When it
+ *   names a known tool ("units"), that screen opens on top of the basic
+ *   calculator so back returns to the calculator instead of leaving the
+ *   app. "basic" goes back to the calculator.
  */
 @Composable
-fun CalculatorNavHost(startDestinationHint: String? = null) {
+fun CalculatorNavHost(shortcut: ShortcutRequest? = null) {
     val navController = rememberNavController()
     var openSheet by rememberSaveable { mutableStateOf<ToolsMenuSheet?>(null) }
     val openMenu = { openSheet = ToolsMenuSheet.Tools }
 
-    // Apply the shortcut destination once, after the nav controller is
-    // ready. LaunchedEffect with Unit keys ensures we don't re-navigate
-    // on config change.
-    LaunchedEffect(startDestinationHint) {
-        if (startDestinationHint.isNullOrBlank() || startDestinationHint == "basic") return@LaunchedEffect
-        availableToolById(startDestinationHint, Locale.getDefault(), ZoneId.systemDefault())
-            ?.let { navController.openTool(it.route) }
+    // Runs once per request. The serial in the key makes the same tool
+    // asked for twice run again, and a config change keeps the key.
+    LaunchedEffect(shortcut) {
+        val id = shortcut?.destination ?: return@LaunchedEffect
+        val route =
+            if (id == "basic") {
+                BasicCalculatorRoute
+            } else {
+                availableToolById(id, Locale.getDefault(), ZoneId.systemDefault())?.route
+            } ?: return@LaunchedEffect
+        openSheet = null
+        navController.openTool(route)
     }
 
     // Every arrival on a tool page goes into the launcher's recent tools.
@@ -180,6 +185,16 @@ internal fun rememberBasicCalculatorViewModel(
     val basicEntry = remember(current) { navController.getBackStackEntry<BasicCalculatorRoute>() }
     return hiltViewModel(basicEntry)
 }
+
+/**
+ * A launcher-shortcut request for [destination] (a tool id such as
+ * "units"). [serial] grows with every request, so asking for the same tool
+ * twice is still a new request.
+ */
+data class ShortcutRequest(
+    val destination: String,
+    val serial: Int,
+)
 
 /**
  * Navigates to [route] while keeping [BasicCalculatorRoute] as the sole

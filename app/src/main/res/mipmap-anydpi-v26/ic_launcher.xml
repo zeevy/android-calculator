@@ -6,7 +6,10 @@
   an OS-defined mask (circle, squircle, etc.) so the icon adapts to
   every launcher theme.
 -->
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+<adaptive-icon
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="ObsoleteSdkInt">
     <background android:drawable="@drawable/ic_launcher_background" />
     <foreground android:drawable="@drawable/ic_launcher_foreground" />
     <monochrome android:drawable="@drawable/ic_launcher_foreground" />

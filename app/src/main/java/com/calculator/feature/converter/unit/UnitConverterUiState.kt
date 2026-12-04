@@ -45,5 +45,6 @@ data class UnitConverterUiState(
      */
     val lastResult: Double? = null,
 ) {
+    /** The side (from or to) whose unit picker is open. */
     enum class PickerSide { From, To }
 }

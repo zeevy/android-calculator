@@ -1,5 +1,6 @@
 package com.calculator.core.designsystem.component
 
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -32,5 +33,21 @@ class LifeCalcComponentsTest {
         composeRule.setContent { LifeCalcSegmented(options = listOf("Metric", "Imperial"), selectedIndex = 1, onSelect = {}) }
         val isRadio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
         composeRule.onNode(hasText("Imperial") and isRadio, useUnmergedTree = false).assertIsSelected()
+    }
+
+    @Test
+    fun fieldErrorIsAPoliteLiveRegion() {
+        composeRule.setContent {
+            LifeCalcNumberField(label = "Amount", value = "x", onValueChange = {}, error = "Enter a number")
+        }
+        val isPolite = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        composeRule.onNode(hasText("Enter a number") and isPolite).assertExists()
+    }
+
+    @Test
+    fun dateFieldIsAButton() {
+        composeRule.setContent { DateField(date = java.time.LocalDate.of(1990, 1, 15), onDateChange = {}) }
+        val isButton = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+        composeRule.onNode(isButton).assertExists()
     }
 }

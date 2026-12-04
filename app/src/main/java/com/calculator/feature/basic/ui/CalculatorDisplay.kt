@@ -52,7 +52,6 @@ import com.calculator.core.common.format.NumberFormatter
 import com.calculator.core.data.tape.TapeEntry
 import com.calculator.core.math.AngleMode
 import kotlinx.coroutines.launch
-import java.math.BigDecimal
 
 /**
  * Display section: expression + live preview bottom-right, mode chips
@@ -158,7 +157,8 @@ internal fun DisplaySection(
                     },
                 )
             }
-            if (state.memory != BigDecimal.ZERO) {
+            // signum, not equals: equals also compares the scale, so 0.0 != 0.
+            if (state.memory.signum() != 0) {
                 AssistChip(
                     onClick = { onEvent(BasicCalculatorEvent.MemoryRecall) },
                     label = { Text("M") },

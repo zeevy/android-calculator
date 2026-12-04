@@ -20,10 +20,14 @@ object AgeCalculator {
      */
     fun compute(dob: LocalDate, today: LocalDate): AgeResult {
         require(!dob.isAfter(today)) { "date of birth is in the future" }
-        val period = Period.between(dob, today)
+        // plusYears() moves a Feb 29 birthday to Feb 28 in a common year,
+        // the same day nextBirthdayOnOrAfter() uses, so both agree.
+        var years = today.year - dob.year
+        if (dob.plusYears(years.toLong()).isAfter(today)) years--
+        val period = Period.between(dob.plusYears(years.toLong()), today)
         val nextBirthday = nextBirthdayOnOrAfter(dob, today)
         return AgeResult(
-            years = period.years,
+            years = years,
             months = period.months,
             days = period.days,
             weekdayOfBirth = dob.dayOfWeek,

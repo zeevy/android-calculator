@@ -13,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,6 +30,7 @@ import com.calculator.R
 import com.calculator.core.common.format.NumberFormatter
 import com.calculator.core.common.input.InputResult
 import com.calculator.core.designsystem.component.LifeCalcCard
+import com.calculator.core.designsystem.component.LifeCalcInvalidText
 import com.calculator.core.designsystem.component.LifeCalcNumberField
 import com.calculator.core.designsystem.component.LifeCalcOutputRow
 import com.calculator.core.designsystem.component.LifeCalcSectionLabel
@@ -80,10 +80,12 @@ fun GstScreen(
     // Seed intra/inter and rate from saved preferences; update both
     // local state and persisted settings on every change so the screen
     // remembers across launches.
-    var intraStateIdx by rememberSaveable(userSettings.gstIntraState) {
-        mutableIntStateOf(if (userSettings.gstIntraState) 0 else 1)
-    }
-    var ratePercent by rememberSaveable(userSettings.gstRate) { mutableStateOf(userSettings.gstRate) }
+    // Null until the user changes the field, so the saved value is only the
+    // first value and later saves do not reset what is being typed.
+    var intraStateChoice by rememberSaveable { mutableStateOf<Int?>(null) }
+    val intraStateIdx = intraStateChoice ?: if (userSettings.gstIntraState) 0 else 1
+    var rateEdit by rememberSaveable { mutableStateOf<String?>(null) }
+    val ratePercent = rateEdit ?: userSettings.gstRate
     val input =
         remember(netText, grossText, ratePercent, intraStateIdx, grossIsSource) {
             gstInput(netText, grossText, ratePercent, intraStateIdx == 0, grossIsSource)
@@ -104,13 +106,13 @@ fun GstScreen(
                 ),
                 selectedIndex = intraStateIdx,
                 onSelect = {
-                    intraStateIdx = it
+                    intraStateChoice = it
                     viewModel.setIntraState(it == 0)
                 },
             )
             LifeCalcNumberField(
                 label = stringResource(R.string.gst_amount_net),
-                value = output?.netText ?: netText,
+                value = gstNetFieldText(input, netText, grossIsSource),
                 onValueChange = {
                     netText = it
                     grossIsSource = false
@@ -119,7 +121,7 @@ fun GstScreen(
             )
             LifeCalcNumberField(
                 label = stringResource(R.string.gst_amount_gross),
-                value = output?.grossText ?: grossText,
+                value = gstGrossFieldText(input, grossText, grossIsSource),
                 onValueChange = {
                     grossText = it
                     grossIsSource = true
@@ -129,7 +131,7 @@ fun GstScreen(
             RatePresets(
                 selected = ratePercent,
                 onSelect = {
-                    ratePercent = it
+                    rateEdit = it
                     viewModel.setRate(it)
                 },
             )
@@ -137,7 +139,7 @@ fun GstScreen(
                 label = stringResource(R.string.gst_rate),
                 value = ratePercent,
                 onValueChange = {
-                    ratePercent = it
+                    rateEdit = it
                     viewModel.setRate(it)
                 },
                 suffix = stringResource(R.string.gst_rate_suffix),
@@ -148,11 +150,7 @@ fun GstScreen(
         LifeCalcCard {
             LifeCalcSectionLabel(stringResource(R.string.gst_section_result))
             if (output == null) {
-                Text(
-                    text = stringResource(R.string.gst_error_invalid),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.error,
-                )
+                LifeCalcInvalidText(stringResource(R.string.gst_error_invalid))
             } else {
                 val result = output.result
                 LifeCalcOutputRow(stringResource(R.string.gst_label_net), NumberFormatter.money(result.net))

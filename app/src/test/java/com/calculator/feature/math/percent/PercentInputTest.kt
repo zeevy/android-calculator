@@ -50,4 +50,19 @@ class PercentInputTest {
         assertEquals(R.string.percent_label_value, error.field)
         assertEquals(R.string.input_error_too_large, error.message)
     }
+
+    @Test
+    fun `a small answer keeps its digits and is never shown as 0`() {
+        assertEquals("0.0015", percentResultText(PercentMode.PercentOf, 0.0015, Locale.US))
+        assertEquals("-0.0001 %", percentResultText(PercentMode.Change, -0.0001, Locale.US))
+        assertEquals("+0.0001 %", percentResultText(PercentMode.Change, 0.0001, Locale.US))
+    }
+
+    @Test
+    fun `answers of normal size keep two decimals and a zero change has no sign`() {
+        assertEquals("50", percentResultText(PercentMode.PercentOf, 50.0, Locale.US))
+        assertEquals("33.33 %", percentResultText(PercentMode.WhatPercent, 100.0 / 3, Locale.US))
+        assertEquals("0 %", percentResultText(PercentMode.Change, 0.0, Locale.US))
+        assertEquals("-20 %", percentResultText(PercentMode.Change, -20.0, Locale.US))
+    }
 }

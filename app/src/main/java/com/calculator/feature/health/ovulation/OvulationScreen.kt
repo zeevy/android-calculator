@@ -23,6 +23,7 @@ import com.calculator.R
 import com.calculator.core.common.time.LocalClock
 import com.calculator.core.designsystem.component.DateField
 import com.calculator.core.designsystem.component.LifeCalcCard
+import com.calculator.core.designsystem.component.LifeCalcInvalidText
 import com.calculator.core.designsystem.component.LifeCalcSectionLabel
 import com.calculator.core.designsystem.component.LifeCalculatorScaffold
 import com.calculator.core.domain.health.OvulationCalculator
@@ -99,10 +100,8 @@ fun OvulationScreen(onOpenMenu: () -> Unit) {
         LifeCalcCard {
             LifeCalcSectionLabel(stringResource(R.string.ovulation_section_estimates))
             if (result == null) {
-                Text(
-                    text = stringResource(if (lmpInFuture) R.string.ovulation_error_future else R.string.ovulation_error_invalid),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.error,
+                LifeCalcInvalidText(
+                    stringResource(if (lmpInFuture) R.string.ovulation_error_future else R.string.ovulation_error_invalid),
                 )
             } else {
                 // Stacked rows: weekday + full date strings (and the

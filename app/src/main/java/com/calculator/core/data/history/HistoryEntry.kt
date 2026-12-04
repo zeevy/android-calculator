@@ -11,5 +11,6 @@ data class HistoryEntry(
     val timestampUtc: Long,
     val type: Type,
 ) {
+    /** Which calculator produced the entry. */
     enum class Type { Basic, Scientific }
 }

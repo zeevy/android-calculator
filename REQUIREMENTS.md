@@ -38,13 +38,12 @@ A modern, fully-offline, multi-purpose calculator for Android that bundles a sta
 | Architecture | MVVM + Unidirectional Data Flow, single-activity |
 | DI | Hilt |
 | Async | Kotlin Coroutines + Flow |
-| Persistence | Room (history, recent unit pairs) + DataStore Preferences (user settings and per-tool memory) |
+| Persistence | Room (history, recent unit pairs) + DataStore Preferences (user settings and per-tool memory) + one SharedPreferences file, `recent_tools` (up to three recent tool ids for launcher shortcuts) |
 | Navigation | Navigation Compose with type-safe routes (serializable route classes) |
 | Networking | None. App is fully offline; no `INTERNET` permission. It declares only the floating calculator permissions (see Permissions in section 5). |
 | Math Engine | Custom evaluator: `BigDecimal` for arithmetic/precision-sensitive ops; bounded `Double` with rounding for transcendental ops (sin/cos/log/exp). Optionally back transcendentals with a BigMath-style library if precision is insufficient. |
 | Build | Gradle Kotlin DSL, Version Catalogs (libs.versions.toml), R8 minification + resource shrinking on release |
 | Static analysis | ktlint + detekt + Android Lint (error severity) |
-| Performance | Startup library for lightweight init |
 | Widgets | Jetpack Glance (Compose-style App Widget API) |
 | Splash | AndroidX SplashScreen API + adaptive icon |
 | Testing | JUnit5 (unit tests via `android-junit5` plugin), JUnit4 + Robolectric (Compose UI tests on the JVM), Turbine, MockK. No instrumented tests yet |
@@ -56,8 +55,8 @@ A modern, fully-offline, multi-purpose calculator for Android that bundles a sta
 ### 4.1 Basic Calculator (must-have)
 - Operations: + - × ÷, parentheses, percentage, sign toggle, decimal.
 - Live preview of the result as the user types.
-- Inline session tape above the display: one `expression = result` line per committed `=`, newest at the bottom, scrollable (with a scroll indicator) once the lines overflow the display area. Tap a line to recall its result. In-memory only - a long-press on backspace clears it along with the expression; the durable record stays in the History view.
-- Clear (C) and backspace.
+- Inline session tape above the display: one `expression = result` line per committed `=`, newest at the bottom, scrollable (with a scroll indicator) once the lines overflow the display area. Tap a line to recall its result. In-memory only - the tape view has a button to clear it, and each line can be deleted; the durable record stays in the History view.
+- Backspace; holding it repeats the erase.
 - Editable expression (tap to position cursor; edit anywhere).
 - History view: scroll past calculations, tap to reuse, swipe to delete, clear all.
 - Copy result to clipboard; long-press to copy any history row.
@@ -155,7 +154,7 @@ app/
       floating/         # floating overlay calculator (foreground service)
       settings/         # settings + about sheet
     core/
-      math/             # Expression parser + evaluator (pure Kotlin, no Android deps); di/
+      math/             # Expression parser + evaluator (pure Kotlin, no Android deps)
       data/             # Room DB, DAOs, DataStore (history/, converter/, settings/, tape/, db/, di/)
       domain/           # Pure Kotlin calculators (converter/, datetime/, health/, math/, finance/)
       designsystem/     # theme/ (colors, typography) + component/ (scaffold, cards, fields, date picker)

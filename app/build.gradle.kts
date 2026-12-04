@@ -133,7 +133,10 @@ android {
     // The Room migration test reads the exported schemas as assets.
     // Robolectric only sees the merged assets of the variant under test
     // (not the `test` source set), so they go into debug builds only.
-    sourceSets.getByName("debug").assets.srcDir("$projectDir/schemas")
+    sourceSets
+        .getByName("debug")
+        .assets.directories
+        .add("$projectDir/schemas")
 }
 
 // Exported Room schemas are committed, so every schema change shows up in
@@ -180,7 +183,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.splashscreen)
-    implementation(libs.androidx.startup)
     // Phase 10: Glance for the home-screen widget.
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
@@ -239,14 +241,11 @@ dependencies {
     // engine in charge of discovery and avoids the runner-conflict
     // failures that come from layering two engines.
     testImplementation(libs.kotest.property)
-
-    // ----- Detekt formatting rules -----
-    detektPlugins(libs.detekt.formatting)
 }
 
 // ----- ktlint configuration -----
 ktlint {
-    version.set("1.4.1")
+    version.set(libs.versions.ktlint.tool)
     android.set(true)
     ignoreFailures.set(false)
     reporters {

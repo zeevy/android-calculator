@@ -21,6 +21,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.calculator.BuildConfig
 import com.calculator.R
 import com.calculator.core.data.settings.UserSettings
+import kotlin.math.roundToInt
 
 /**
  * Settings sheet shown when the user taps the Settings tile in the tools
@@ -315,11 +320,15 @@ private fun SegmentedThemePicker(
  * - precision changes take effect on the next keypress, no restart.
  */
 @Composable
-private fun PrecisionRow(
+internal fun PrecisionRow(
     precision: Int,
     onChange: (Int) -> Unit,
     accent: Color,
 ) {
+    // The thumb follows the finger through this local value. The setting is
+    // written once, when the finger lifts, so the slider does not wait for
+    // DataStore and does not write on every step.
+    var dragValue by remember(precision) { mutableFloatStateOf(precision.toFloat()) }
     Column(
         modifier =
             Modifier
@@ -336,14 +345,15 @@ private fun PrecisionRow(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = precision.toString(),
+                text = dragValue.roundToInt().toString(),
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = accent,
             )
         }
         Slider(
-            value = precision.toFloat(),
-            onValueChange = { onChange(it.toInt()) },
+            value = dragValue,
+            onValueChange = { dragValue = it },
+            onValueChangeFinished = { onChange(dragValue.roundToInt()) },
             valueRange =
                 UserSettings.PRECISION_RANGE.first.toFloat()..UserSettings.PRECISION_RANGE.last.toFloat(),
             steps = UserSettings.PRECISION_RANGE.last - UserSettings.PRECISION_RANGE.first - 1,

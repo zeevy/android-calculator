@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.calculator.core.common.format.messageRes
+import com.calculator.core.data.di.ApplicationScope
 import com.calculator.core.data.history.HistoryEntry
 import com.calculator.core.data.history.HistoryRepository
 import com.calculator.core.data.settings.SettingsRepository
@@ -11,10 +12,14 @@ import com.calculator.core.data.settings.UserSettings
 import com.calculator.core.data.tape.TapeEntry
 import com.calculator.core.data.tape.TapeStore
 import com.calculator.core.math.AngleMode
+import com.calculator.core.math.EqualsOutcome
 import com.calculator.core.math.EvaluationResult
 import com.calculator.core.math.Evaluator
 import com.calculator.core.math.ExpressionEditor
+import com.calculator.core.math.evaluateEquals
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -44,7 +49,11 @@ import javax.inject.Inject
  * Input rules (operator collapse, decimals, leading zero, sign flip,
  * `=` completion) live in [ExpressionEditor], shared with the widget and
  * the floating calculator. On top of them this ViewModel adds:
- *  - Pressing `=` repeatedly re-applies the last `op + operand`.
+ *  - Pressing `=` again re-applies the last `op + operand` (`1+5=` shows 6,
+ *    then `=` `=` shows 11 and 16). Each replay adds a line to the session
+ *    tape but not to the durable history.
+ *  - `=` on a bare number, or on a result that equals its own text,
+ *    records nothing in either place.
  *  - Memory keys M+, M-, MR, MC operate on a single stored value.
  *
  * Process-death survival: expression, error, repeat token, scientific
@@ -58,6 +67,7 @@ class BasicCalculatorViewModel
         private val historyRepository: HistoryRepository,
         settingsRepository: SettingsRepository,
         private val tapeStore: TapeStore,
+        @ApplicationScope private val applicationScope: CoroutineScope,
     ) : ViewModel() {
         // Precision flows in from SettingsRepository. Each `=` and live
         // preview pulls the current value, so a precision change in
@@ -138,6 +148,12 @@ class BasicCalculatorViewModel
                     _state.update { it.copy(soundEnabled = s.sound, hapticsEnabled = s.haptics) }
                 }
             }
+            // A precision change, or the real value arriving after a restore
+            // that started at the default, would leave the preview at the
+            // old precision until the next key.
+            viewModelScope.launch {
+                precision.collect { _state.update { refreshPreview(it, it.angleMode).also(::persist) } }
+            }
         }
 
         /** Dispatch a user event - typically called from the UI on key press. */
@@ -146,14 +162,6 @@ class BasicCalculatorViewModel
                 is BasicCalculatorEvent.Append -> append(event.symbol)
                 BasicCalculatorEvent.Backspace -> backspace()
                 BasicCalculatorEvent.Clear -> clear()
-                BasicCalculatorEvent.ClearAll -> {
-                    // A deliberate press-and-hold on backspace means "blank
-                    // sheet", so the inline tape goes with the expression.
-                    // The persistent History sheet is untouched - that is
-                    // the durable record.
-                    tapeStore.clear()
-                    clear()
-                }
                 BasicCalculatorEvent.Equals -> commit()
                 BasicCalculatorEvent.ToggleScientific -> toggleScientific()
                 is BasicCalculatorEvent.SetScientific ->
@@ -238,11 +246,13 @@ class BasicCalculatorViewModel
                 record = null
                 if (current.expression.isBlank()) return@update current
 
-                val (toEvaluate, repeatToken) = buildEquationToEvaluate(current)
+                val outcome = evaluateEquals(current.expression, current.pendingRepeat, precision.value, current.angleMode)
+                val toEvaluate = outcome.equation
 
-                when (val result = evaluatorFor(current.angleMode).evaluate(toEvaluate)) {
-                    is EvaluationResult.Success -> {
-                        val canonicalResult = ExpressionEditor.resultText(result.value)
+                when (outcome) {
+                    is EqualsOutcome.Success -> {
+                        val canonicalResult = outcome.resultText
+                        val repeatToken = outcome.repeatToken
                         // An identity commit computed nothing, so it earns no
                         // line in either sink. This is what `=` does on a bare
                         // number: `5+6 =` leaves `11` on the display, and every
@@ -287,11 +297,11 @@ class BasicCalculatorViewModel
                             ).also(::persist)
                     }
 
-                    is EvaluationResult.Error ->
+                    is EqualsOutcome.Failure ->
                         current
                             .copy(
                                 liveResult = null,
-                                errorMessage = result.messageRes(),
+                                errorMessage = outcome.error.messageRes(),
                                 pendingRepeat = null,
                                 // Failed equations don't get an history line - the
                                 // expression that's still on screen IS the input,
@@ -330,15 +340,23 @@ class BasicCalculatorViewModel
         ) {
             tapeStore.add(expression, result)
             if (isRepeat) return
-            // Best-effort and fire-and-forget: a failed insert is
-            // non-fatal because the user already saw their result.
-            viewModelScope.launch {
-                runCatching {
+            // Fire-and-forget on the application scope, so leaving the screen
+            // right after `=` does not drop the entry. A failed insert is
+            // non-fatal because the user already saw their result, but a
+            // cancellation must still propagate.
+            applicationScope.launch {
+                try {
                     historyRepository.add(
                         expression = expression,
                         result = result,
                         type = if (scientific) HistoryEntry.Type.Scientific else HistoryEntry.Type.Basic,
                     )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") ignored: Exception,
+                ) {
+                    // Intentionally ignored; see above.
                 }
             }
         }
@@ -355,19 +373,33 @@ class BasicCalculatorViewModel
                         AngleMode.Radian -> AngleMode.Degree
                         AngleMode.Degree -> AngleMode.Radian
                     }
-                current
-                    .copy(
-                        angleMode = next,
-                        liveResult = preview(current.expression, next),
-                    ).also(::persist)
+                refreshPreview(current.copy(angleMode = next), next).also(::persist)
             }
+
+        /**
+         * [state] with its preview worked out again for [angleMode] and the
+         * current precision. A result just shown by `=` (a repeat is armed)
+         * is not a preview and stays as it is.
+         */
+        private fun refreshPreview(
+            state: BasicCalculatorUiState,
+            angleMode: AngleMode,
+        ): BasicCalculatorUiState {
+            if (state.pendingRepeat != null) return state
+            val fresh = preview(state.expression, angleMode)
+            return state.copy(
+                liveResult = fresh,
+                lastValidPreview = holdPreview(state.expression, fresh, state.lastValidPreview),
+            )
+        }
 
         /** Add or subtract the current display value to the stored memory. */
         private fun memoryDelta(addToMemory: Boolean) =
             _state.update { current ->
                 val currentValue = currentDisplayValue(current) ?: return@update current
                 val nextMemory =
-                    if (addToMemory) current.memory + currentValue else current.memory - currentValue
+                    (if (addToMemory) current.memory + currentValue else current.memory - currentValue)
+                        .let { if (it.signum() == 0) BigDecimal.ZERO else it }
                 current.copy(memory = nextMemory).also(::persist)
             }
 
@@ -440,23 +472,6 @@ class BasicCalculatorViewModel
                         lastValidPreview = holdPreview(flipped, newPreview, current.lastValidPreview),
                     ).also(::persist)
             }
-
-        /**
-         * Resolve the canonical equation string to evaluate on `=`.
-         *
-         * Returns `(expressionToEvaluate, repeatTokenForNextEquals)`. The
-         * repeat token is the trailing `op+operand` to be re-applied when
-         * the user keeps hitting `=`.
-         */
-        private fun buildEquationToEvaluate(current: BasicCalculatorUiState): Pair<String, String?> {
-            // Replay path: previous `=` set a repeat token, and the user
-            // pressed `=` again with the result still on the display.
-            current.pendingRepeat?.let { repeat ->
-                return (current.expression + repeat) to repeat
-            }
-
-            return ExpressionEditor.completeForEquals(current.expression)
-        }
 
         /**
          * Compute a non-binding preview result.

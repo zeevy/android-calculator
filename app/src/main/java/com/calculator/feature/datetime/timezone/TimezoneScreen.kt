@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -202,7 +203,7 @@ private fun TappableRow(text: String, onClick: () -> Unit) {
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
                 .background(scheme.surfaceContainerHigh)
-                .clickable(onClick = onClick)
+                .clickable(role = Role.Button, onClick = onClick)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
     )
 }
@@ -323,7 +324,7 @@ private fun ZoneRow(id: String, isSelected: Boolean, onClick: () -> Unit) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
+                .clickable(role = Role.Button, onClick = onClick)
                 .padding(horizontal = 24.dp, vertical = 12.dp),
     ) {
         Text(
@@ -358,9 +359,12 @@ private fun DateDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    val millis = state.selectedDateMillis ?: return@TextButton
-                    val date = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-                    onPick(date)
+                    val millis = state.selectedDateMillis
+                    if (millis == null) {
+                        onDismiss()
+                    } else {
+                        onPick(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate())
+                    }
                 },
             ) { Text(stringResource(R.string.action_ok)) }
         },

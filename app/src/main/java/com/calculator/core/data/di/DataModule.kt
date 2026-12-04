@@ -14,6 +14,7 @@ import com.calculator.core.data.db.HistoryDao
 import com.calculator.core.data.history.HistoryRepository
 import com.calculator.core.data.history.RoomHistoryRepository
 import com.calculator.core.data.settings.DataStoreSettingsRepository
+import com.calculator.core.data.settings.RemoveCrashOptInMigration
 import com.calculator.core.data.settings.SettingsRepository
 import dagger.Binds
 import dagger.Module
@@ -21,6 +22,9 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import java.time.Clock
 import javax.inject.Singleton
 
@@ -41,6 +45,7 @@ object DataModule {
     private val Context.userSettingsDataStore: DataStore<Preferences> by preferencesDataStore(
         name = SETTINGS_DATASTORE_NAME,
         corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+        produceMigrations = { listOf(RemoveCrashOptInMigration) },
     )
 
     private const val SETTINGS_DATASTORE_NAME = "user_settings"
@@ -69,6 +74,15 @@ object DataModule {
      */
     @Provides
     fun provideClock(): Clock = Clock.systemDefaultZone()
+
+    /**
+     * Scope that lives as long as the process. A failed child does not
+     * cancel the others, so one bad write cannot stop later ones.
+     */
+    @Provides
+    @Singleton
+    @ApplicationScope
+    fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     @Provides
     @Singleton

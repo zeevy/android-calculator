@@ -65,4 +65,12 @@ class BmiCalculatorTest {
         val r = BmiCalculator.compute(Height.Cm(170.0), Weight.Kg(100.0))
         assertEquals(BmiCalculator.Category.Obese, r.category)
     }
+
+    @Test
+    fun `category follows the rounded bmi shown to the user`() {
+        // 72.24 / 1.7^2 = 24.9965, which shows as 25.00.
+        val r = BmiCalculator.compute(Height.Cm(170.0), Weight.Kg(72.24))
+        assertEquals(25.0, r.bmi, 0.0)
+        assertEquals(BmiCalculator.Category.Overweight, r.category)
+    }
 }

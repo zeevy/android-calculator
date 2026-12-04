@@ -60,4 +60,25 @@ class BaseConverterTest {
         assertNull(BaseConverter.parse("   ", BaseConverter.HEX))
         assertNull(BaseConverter.parse("__", BaseConverter.BIN))
     }
+
+    @Test
+    fun `a prefix of the base is accepted`() {
+        assertEquals(255L, BaseConverter.parse("0xFF", BaseConverter.HEX))
+        assertEquals(255L, BaseConverter.parse("0Xff", BaseConverter.HEX))
+        assertEquals(5L, BaseConverter.parse("0b101", BaseConverter.BIN))
+        assertEquals(15L, BaseConverter.parse("0o17", BaseConverter.OCT))
+        assertNull(BaseConverter.parse("0x", BaseConverter.HEX))
+        // 0b is a valid hex number, not a prefix there.
+        assertEquals(0xB1L, BaseConverter.parse("0b1", BaseConverter.HEX))
+    }
+
+    @Test
+    fun `the full unsigned 64-bit range works`() {
+        assertEquals(-1L, BaseConverter.parse("FFFFFFFFFFFFFFFF", BaseConverter.HEX))
+        assertEquals("FFFFFFFFFFFFFFFF", BaseConverter.format(-1L, BaseConverter.HEX))
+        assertEquals("18446744073709551615", BaseConverter.format(-1L, BaseConverter.DEC))
+        assertEquals(-1L, BaseConverter.parse("18446744073709551615", BaseConverter.DEC))
+        assertNull(BaseConverter.parse("10000000000000000", BaseConverter.HEX))
+        assertNull(BaseConverter.parse("18446744073709551616", BaseConverter.DEC))
+    }
 }

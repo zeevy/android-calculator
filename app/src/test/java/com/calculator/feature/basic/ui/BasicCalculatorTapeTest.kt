@@ -131,18 +131,6 @@ class BasicCalculatorTapeTest {
     }
 
     @Test
-    fun `ClearAll empties the tape`() {
-        viewModel.onEvent(BasicCalculatorEvent.Append("2+5"))
-        viewModel.onEvent(BasicCalculatorEvent.Equals)
-        assertEquals(1, viewModel.tape.value.size)
-
-        viewModel.onEvent(BasicCalculatorEvent.ClearAll)
-
-        assertTrue(viewModel.tape.value.isEmpty())
-        assertEquals("", viewModel.state.value.expression)
-    }
-
-    @Test
     fun `plain Clear resets the display but keeps the tape`() {
         viewModel.onEvent(BasicCalculatorEvent.Append("2+5"))
         viewModel.onEvent(BasicCalculatorEvent.Equals)

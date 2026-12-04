@@ -36,14 +36,11 @@ class Evaluator(
 ) {
     private val tokenizer = Tokenizer()
 
-    // Aggressive context applied only after transcendental ops to collapse
-    // double-precision floating-point noise (e.g. sin(π) → 1.2e-16) into a
-    // clean value the calculator can display.
-    private val transcendentalContext =
-        MathContext(
-            (mathContext.precision - 2).coerceAtLeast(1),
-            mathContext.roundingMode,
-        )
+    // Applied after Double-backed ops (roots, trig, logs). A Double holds
+    // about 15 good digits, so keep that many whatever the precision
+    // setting: the final result is rounded to the setting anyway, and
+    // fewer digits here made √2×√2 come out as 1.99999999998 at 12.
+    private val transcendentalContext = MathContext(DOUBLE_DIGITS, mathContext.roundingMode)
 
     /**
      * Evaluate the given expression.
@@ -106,6 +103,9 @@ class Evaluator(
 
                 is Token.Function -> operators.push(token)
 
+                // Prefix: nothing is popped, it waits for its operand.
+                Token.Negate -> operators.push(token)
+
                 is Token.Op -> {
                     while (operators.isNotEmpty()) {
                         val top = operators.peek()
@@ -115,7 +115,7 @@ class Evaluator(
                     operators.push(token)
                 }
 
-                Token.Factorial -> {
+                Token.Factorial, Token.Percent -> {
                     // Postfix: emit straight to output. It binds tighter
                     // than any infix op, so it operates on whatever
                     // operand was just emitted - whether that was a
@@ -158,10 +158,13 @@ class Evaluator(
     /**
      * Should the top-of-stack operator be popped before pushing [incoming]?
      * Functions always pop first (they bind tighter than any binary op).
+     * A unary minus pops before every operator except `^`, so `-2^2` is
+     * `-(2^2)` while `-2×3` and `10÷-(2+3)` negate only their own operand.
      */
     private fun shouldPopForOperator(top: Token, incoming: Operator): Boolean =
         when (top) {
             is Token.Function -> true
+            Token.Negate -> incoming != Operator.Power
             is Token.Op ->
                 top.operator.precedence > incoming.precedence ||
                     (top.operator.precedence == incoming.precedence && !incoming.rightAssociative)
@@ -179,10 +182,10 @@ class Evaluator(
      *   argument (e.g. `log(-1)`, `sqrt(-1)`).
      */
     private fun computeRpn(rpn: List<Token>): BigDecimal {
-        val stack = ArrayDeque<BigDecimal>()
+        val stack = ArrayDeque<Operand>()
         for (token in rpn) {
             when (token) {
-                is Token.Number -> stack.push(token.value)
+                is Token.Number -> stack.push(Operand(token.value, exact = token.exact))
                 is Token.Op -> {
                     check(stack.size >= 2) { "operator '${token.operator.symbol}' missing operands" }
                     val right = stack.pop()
@@ -191,19 +194,67 @@ class Evaluator(
                 }
                 is Token.Function -> {
                     check(stack.isNotEmpty()) { "function '${token.func.keyword}' missing argument" }
-                    stack.push(applyFunction(token.func, stack.pop()))
+                    stack.push(Operand(applyFunction(token.func, stack.pop().value), exact = false))
                 }
                 Token.Factorial -> {
                     check(stack.isNotEmpty()) { "'!' missing operand" }
-                    stack.push(factorial(stack.pop()))
+                    stack.push(Operand(factorial(stack.pop().value), exact = false))
+                }
+                Token.Percent -> {
+                    check(stack.isNotEmpty()) { "'%' missing operand" }
+                    val operand = stack.pop()
+                    stack.push(operand.copy(value = operand.value.movePointLeft(2), fromPercent = true))
+                }
+                Token.Negate -> {
+                    check(stack.isNotEmpty()) { "'-' missing operand" }
+                    val operand = stack.pop()
+                    stack.push(operand.copy(value = operand.value.negate()))
                 }
                 Token.LeftParen, Token.RightParen ->
                     error("parenthesis leaked into RPN output: $token")
             }
         }
         check(stack.size == 1) { "expression did not reduce to a single value" }
-        return stack.pop()
+        val result = stack.pop()
+        // An exact result keeps every digit (see [apply]). One built from a
+        // constant, a function, a power or a rounded quotient only has
+        // [mathContext] good digits, so the tail is cut here.
+        return if (result.exact) result.value else result.value.round(mathContext)
     }
+
+    /** Apply a binary [op], carrying the percent and exactness rules. */
+    private fun apply(
+        op: Operator,
+        left: Operand,
+        right: Operand,
+    ): Operand {
+        val value = apply(op, left.value, rightValue(op, left, right))
+        val exact =
+            left.exact &&
+                right.exact &&
+                when (op) {
+                    Operator.Add, Operator.Subtract, Operator.Multiply -> true
+                    Operator.Divide -> value.multiply(right.value).compareTo(left.value) == 0
+                    Operator.Power -> false
+                }
+        return Operand(value, exact = exact)
+    }
+
+    /**
+     * The right operand as [op] should see it. After `+` or `-` a percent is
+     * a share of the left side, the way phone calculators work:
+     * `200-10%` is `200 - 20`. Every other operator takes the plain value.
+     */
+    private fun rightValue(
+        op: Operator,
+        left: Operand,
+        right: Operand,
+    ): BigDecimal =
+        if (right.fromPercent && (op == Operator.Add || op == Operator.Subtract)) {
+            left.value.multiply(right.value)
+        } else {
+            right.value
+        }
 
     private fun apply(
         op: Operator,
@@ -234,42 +285,85 @@ class Evaluator(
                 // "Division undefined" for `0/0`. A typed exception covers
                 // both without matching exception messages.
                 if (right.signum() == 0) throw DivisionByZeroException()
-                left.divide(right, mathContext)
+                // A quotient that terminates is kept whole, like + - ×.
+                // Only a repeating one (1÷3) is cut to [mathContext].
+                try {
+                    left.divide(right)
+                } catch (_: ArithmeticException) {
+                    left.divide(right, mathContext)
+                }
             }
             Operator.Power -> powerOf(left, right)
         }
 
     /**
-     * `x^y` via bounded Double. Integer-only `y` could stay in BigDecimal
-     * via `pow(int)`, but the calculator's user-facing power button can be
-     * invoked with fractional exponents (`8^(1/3)`), so we go through Double
-     * for the general case and round back via [mathContext].
+     * `x^y`. A whole [exp] of reasonable size is done in [BigDecimal], so
+     * `10^23` is exact and `10^-400` keeps its tiny value instead of
+     * underflowing a Double. Other exponents (`8^(1/3)`) go through Double
+     * and are rounded back to [mathContext].
      */
     private fun powerOf(base: BigDecimal, exp: BigDecimal): BigDecimal {
+        if (base.signum() == 0 && exp.signum() < 0) throw DivisionByZeroException()
+        val whole = exp.stripTrailingZeros()
+        if (whole.scale() <= 0 && whole.abs() <= MAX_WHOLE_EXPONENT) {
+            return try {
+                base.pow(whole.toInt(), mathContext)
+            } catch (_: ArithmeticException) {
+                // The decimal exponent no longer fits the BigDecimal scale.
+                throw DomainException(DomainKind.PowerOverflow, "power overflow: $base^$exp")
+            }
+        }
         val raw = Math.pow(base.toDouble(), exp.toDouble())
         if (raw.isNaN()) throw DomainException(DomainKind.InvalidPower, "invalid power: $base^$exp")
         if (raw.isInfinite()) throw DomainException(DomainKind.PowerOverflow, "power overflow: $base^$exp")
         return BigDecimal(raw).round(mathContext)
     }
 
+    /**
+     * `ln`, `log` or `sqrt` of a positive [arg] that a Double cannot hold
+     * (above 1.8e308 or below 4.9e-324), or null when the plain Double path
+     * is fine. The value is split as `m * 10^e` with `m` in [1, 10), so the
+     * Double only ever sees `m`.
+     */
+    private fun hugeArgument(func: FunctionId, arg: BigDecimal): BigDecimal? {
+        if (arg.signum() <= 0 || func !in setOf(FunctionId.Ln, FunctionId.Log, FunctionId.Sqrt)) return null
+        val raw = arg.toDouble()
+        if (raw.isFinite() && raw > MIN_SAFE_DOUBLE) return null
+        val exponent = arg.precision() - arg.scale() - 1
+        val mantissa = arg.movePointLeft(exponent).toDouble()
+        val out =
+            when (func) {
+                FunctionId.Ln -> Math.log(mantissa) + exponent * Math.log(10.0)
+                FunctionId.Log -> Math.log10(mantissa) + exponent
+                else -> {
+                    // sqrt(m * 10^e): make e even first.
+                    val odd = Math.floorMod(exponent, 2)
+                    val root = BigDecimal(Math.sqrt(mantissa * if (odd == 1) 10.0 else 1.0)).round(transcendentalContext)
+                    return root.scaleByPowerOfTen((exponent - odd) / 2)
+                }
+            }
+        return BigDecimal(out).round(transcendentalContext)
+    }
+
     private fun applyFunction(func: FunctionId, arg: BigDecimal): BigDecimal {
+        hugeArgument(func, arg)?.let { return it }
         val raw = arg.toDouble()
         val out =
             when (func) {
                 FunctionId.Sin -> Math.sin(toRadians(raw))
                 FunctionId.Cos -> Math.cos(toRadians(raw))
                 FunctionId.Tan -> {
-                    // Asymptote detection: at odd multiples of π/2 the
-                    // true value of tan is ±Infinity, but because π/2
-                    // isn't exactly representable in Double, Math.tan
-                    // returns a huge *finite* result (~1.6e16) for both
-                    // tan(π÷2) in radians and tan(90) in degrees. The
-                    // engine's isInfinite() check downstream never fires
-                    // for these, so we detect the asymptote independently
-                    // by checking the denominator (cos) for near-zero
-                    // before computing tan.
+                    // At odd multiples of pi/2 the true tan is infinite, but
+                    // pi/2 is not exact in Double, so Math.tan returns a huge
+                    // finite number. Detect the pole from cos instead. The
+                    // limit is the rounding error of the argument, so a value
+                    // like tan(1.57079632679), which is a real 1.05e12, still
+                    // works.
                     val radians = toRadians(raw)
-                    if (kotlin.math.abs(Math.cos(radians)) < TAN_ASYMPTOTE_EPSILON) {
+                    // The rounding error of a large angle grows with its size,
+                    // so cos(990 deg) is 1.1e-15 and not 0. Scale the limit.
+                    val limit = maxOf(TAN_ASYMPTOTE_EPSILON, TRIG_NOISE_FACTOR * kotlin.math.abs(radians))
+                    if (kotlin.math.abs(Math.cos(radians)) < limit) {
                         throw DomainException(DomainKind.Function, "tan($arg) is undefined", FunctionId.Tan)
                     }
                     Math.tan(radians)
@@ -284,18 +378,15 @@ class Evaluator(
             }
         if (out.isNaN()) throw DomainException(DomainKind.Function, "${func.keyword}($arg) is undefined", func)
         if (out.isInfinite()) throw DomainException(DomainKind.Function, "${func.keyword}($arg) is infinite", func)
-        // Two-pass noise scrub for Double-backed transcendentals:
-        //   1. Snap near-zero values to true zero. Significant-figure
-        //      rounding can't collapse e.g. sin(π) ≈ 1.22e-16 -> 0,
-        //      because 1.22e-16 already has only 3 sig figs and stays
-        //      put. We catch the magnitude explicitly.
-        //   2. Round to [transcendentalContext] precision (14 sig figs)
-        //      to fix the trailing-9s case: sin(30°) returns
-        //      0.49999999999999994, which rounds up to a clean 0.5.
-        // The threshold (1e-12) is well above any noise the JDK math
-        // library produces for typical inputs but well below any
-        // legitimate result a phone calculator would compute.
-        val cleaned = if (kotlin.math.abs(out) < TRANSCENDENTAL_ZERO_EPSILON) 0.0 else out
+        // Trig results that are only argument rounding noise are zero:
+        // sin(pi) is 1.22e-16 in Double. The noise is about 1e-16 times the
+        // argument, so only a result far below that is snapped. A small
+        // result of a small argument (sin(1e-20)) and every other function
+        // (sqrt(1e-25)) is kept. Then round to [transcendentalContext]
+        // so sin(30 deg) = 0.49999999999999994 becomes 0.5.
+        val isTrig = func == FunctionId.Sin || func == FunctionId.Cos || func == FunctionId.Tan
+        val noise = TRIG_NOISE_FACTOR * kotlin.math.abs(toRadians(raw))
+        val cleaned = if (isTrig && kotlin.math.abs(out) < noise) 0.0 else out
         return BigDecimal(cleaned).round(transcendentalContext)
     }
 
@@ -340,23 +431,37 @@ class Evaluator(
     companion object {
         private val FACTORIAL_CAP = BigInteger.valueOf(1000)
 
-        // Below-this magnitudes coming out of a transcendental are
-        // interpreted as Double-precision floating-point noise and
-        // snapped to zero. Picked four orders of magnitude inside
-        // Double's epsilon (~2.2e-16) so genuine inputs at e.g.
-        // sin(1e-10) ≈ 1e-10 still round-trip cleanly, while sin(π)'s
-        // ~1.22e-16 noise collapses to 0.
-        private const val TRANSCENDENTAL_ZERO_EPSILON = 1e-12
+        /** Good significant digits in a Double result. */
+        private const val DOUBLE_DIGITS = 15
 
-        // tan asymptote detection: tan(x) = sin(x)/cos(x), so the
-        // denominator approaches zero at π/2 + kπ. Threshold 1e-12 is
-        // identical to the zero-snap epsilon - well above any noise
-        // from the JDK trig library, well below any legitimate small
-        // cosine that would produce a normal (large but bounded) tan
-        // value the user actually wanted.
-        private const val TAN_ASYMPTOTE_EPSILON = 1e-12
+        /** Relative size of the Double rounding noise in a trig result. */
+        private const val TRIG_NOISE_FACTOR = 1e-15
+
+        /** Smallest argument that is still safe to pass to a Double function. */
+        private const val MIN_SAFE_DOUBLE = 1e-300
+
+        /** Whole exponents up to this size are raised in BigDecimal. */
+        private val MAX_WHOLE_EXPONENT = BigDecimal(999_999)
+
+        // The cosine of the double nearest pi/2 is 6.1e-17, and of the
+        // nearer odd multiples about 1e-16 to 3e-16. Anything below this
+        // limit is the pole, anything above is a real, large tan.
+        private const val TAN_ASYMPTOTE_EPSILON = 1e-15
     }
 }
+
+/**
+ * A value on the RPN stack.
+ *
+ * @property fromPercent true when the value came straight from a postfix `%`,
+ *   so `+` and `-` can read it as a share of their left side.
+ * @property exact false once the value holds rounded digits.
+ */
+private data class Operand(
+    val value: BigDecimal,
+    val fromPercent: Boolean = false,
+    val exact: Boolean = true,
+)
 
 /** Signals an out-of-domain argument (e.g. `log(-1)`), with the broken rule. */
 private class DomainException(

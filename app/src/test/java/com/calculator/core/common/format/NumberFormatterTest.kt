@@ -144,4 +144,27 @@ class NumberFormatterTest {
         assertEquals("-5 %", NumberFormatter.percent(-5.0, Locale.US))
         assertEquals("12,5 %", NumberFormatter.percent(12.5, Locale.GERMANY))
     }
+
+    // Money rounds an exact half up, in every locale (issue 116).
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["en-US", "en-IN", "de-DE"])
+    fun `money rounds an exact half up`(tag: String) {
+        val locale = Locale.forLanguageTag(tag)
+        val point = if (tag == "de-DE") "," else "."
+        assertEquals("0${point}13", NumberFormatter.money(0.125, locale))
+        assertEquals("2${point}63", NumberFormatter.money(2.625, locale))
+        assertEquals("0${point}06", NumberFormatter.money(0.0625, locale))
+        assertEquals("2${point}63", NumberFormatter.formatForInput(2.625, locale))
+    }
+
+    // A value that rounds to zero has no minus sign (issue 117).
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["en-US", "en-IN", "de-DE"])
+    fun `a tiny negative value is shown as zero`(tag: String) {
+        val locale = Locale.forLanguageTag(tag)
+        val point = if (tag == "de-DE") "," else "."
+        assertEquals("0${point}00", NumberFormatter.money(-1e-13, locale))
+        assertEquals("0", NumberFormatter.formatForInput(-1e-13, locale))
+        assertEquals("0 %", NumberFormatter.percent(-0.0001, locale))
+    }
 }

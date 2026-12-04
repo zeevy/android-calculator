@@ -12,9 +12,7 @@ import dagger.hilt.android.HiltAndroidApp
  * `@AndroidEntryPoint` activities, fragments, services and view models
  * pull dependencies from.
  *
- * Keep this class small: heavy initialisation work should live in
- * AndroidX `Initializer` implementations so it can be lazily wired up
- * via the `androidx.startup` library, avoiding a slow cold start.
+ * Keep this class small: work done here delays every cold start.
  */
 @HiltAndroidApp
 class CalculatorApplication : Application() {

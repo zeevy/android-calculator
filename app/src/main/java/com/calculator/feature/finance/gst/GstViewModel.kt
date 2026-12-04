@@ -2,6 +2,9 @@ package com.calculator.feature.finance.gst
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.calculator.R
+import com.calculator.core.common.input.InputResult
+import com.calculator.core.common.input.readNumber
 import com.calculator.core.data.settings.SettingsRepository
 import com.calculator.core.data.settings.UserSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,8 +34,9 @@ class GstViewModel
             viewModelScope.launch { repository.setGstIntraState(intra) }
         }
 
-        /** Saves the GST rate as typed, in percent. */
+        /** Saves the GST rate in percent, only when it is a valid number; an empty or half typed rate is ignored. */
         fun setRate(rate: String) {
+            if (readNumber(rate, R.string.gst_rate, min = 0.0) !is InputResult.Ok) return
             viewModelScope.launch { repository.setGstRate(rate) }
         }
     }

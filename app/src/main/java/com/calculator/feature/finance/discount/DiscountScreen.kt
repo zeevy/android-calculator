@@ -1,7 +1,5 @@
 package com.calculator.feature.finance.discount
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +11,7 @@ import com.calculator.R
 import com.calculator.core.common.format.NumberFormatter
 import com.calculator.core.common.input.InputResult
 import com.calculator.core.designsystem.component.LifeCalcCard
+import com.calculator.core.designsystem.component.LifeCalcInvalidText
 import com.calculator.core.designsystem.component.LifeCalcNumberField
 import com.calculator.core.designsystem.component.LifeCalcOutputRow
 import com.calculator.core.designsystem.component.LifeCalcSectionLabel
@@ -51,7 +50,6 @@ fun DiscountScreen(onOpenMenu: () -> Unit) {
             discountInput(mrp, percentOff, finalPrice, finalIsSource)
         }
     val output = (input as? InputResult.Ok)?.value
-    val scheme = MaterialTheme.colorScheme
 
     LifeCalculatorScaffold(
         title = stringResource(R.string.discount_title),
@@ -67,7 +65,7 @@ fun DiscountScreen(onOpenMenu: () -> Unit) {
             )
             LifeCalcNumberField(
                 label = stringResource(R.string.discount_percent),
-                value = output?.percentText ?: percentOff,
+                value = discountPercentFieldText(input, percentOff, finalIsSource),
                 onValueChange = {
                     percentOff = it
                     finalIsSource = false
@@ -77,7 +75,7 @@ fun DiscountScreen(onOpenMenu: () -> Unit) {
             )
             LifeCalcNumberField(
                 label = stringResource(R.string.discount_final),
-                value = output?.finalText ?: finalPrice,
+                value = discountFinalFieldText(input, finalPrice, finalIsSource),
                 onValueChange = {
                     finalPrice = it
                     finalIsSource = true
@@ -89,11 +87,7 @@ fun DiscountScreen(onOpenMenu: () -> Unit) {
         LifeCalcCard {
             LifeCalcSectionLabel(stringResource(R.string.discount_section_result))
             if (output == null) {
-                Text(
-                    text = stringResource(R.string.discount_error_invalid),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.error,
-                )
+                LifeCalcInvalidText(stringResource(R.string.discount_error_invalid))
             } else {
                 LifeCalcOutputRow(
                     label = stringResource(R.string.discount_savings),

@@ -34,8 +34,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -213,6 +216,8 @@ fun LifeCalcNumberField(
                 text = error,
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.error,
+                // Read out when it appears, so a screen reader user hears the error.
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
     }
@@ -263,6 +268,20 @@ fun LifeCalcOutputRow(label: String, value: String, accent: Boolean = false) {
             textAlign = TextAlign.End,
         )
     }
+}
+
+/**
+ * Error line shown in a result card when the inputs cannot be calculated.
+ *
+ * @param text Message to show, in the error colour.
+ */
+@Composable
+fun LifeCalcInvalidText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.error,
+    )
 }
 
 /**

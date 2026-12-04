@@ -65,4 +65,11 @@ class OvulationCalculatorTest {
             OvulationCalculator.compute(LocalDate.of(2026, 5, 1), 36)
         }
     }
+
+    @Test
+    fun `due date moves with the cycle length`() {
+        val lmp = LocalDate.of(2026, 5, 1)
+        assertEquals(lmp.plusDays(280 + 7), OvulationCalculator.compute(lmp, 35).estimatedDueDate)
+        assertEquals(lmp.plusDays(280 - 7), OvulationCalculator.compute(lmp, 21).estimatedDueDate)
+    }
 }
