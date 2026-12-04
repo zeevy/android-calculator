@@ -4,11 +4,11 @@
   from the system night-mode setting (`isSystemInDarkTheme()`), so this
   file only differs from the day theme in the status-bar foreground.
 -->
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
     <style name="Theme.Calculator" parent="android:Theme.Material.NoActionBar">
-        <item name="android:statusBarColor" tools:targetApi="l">@android:color/transparent</item>
-        <item name="android:navigationBarColor" tools:targetApi="l">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
-        <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
     </style>
 </resources>

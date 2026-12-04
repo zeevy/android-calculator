@@ -15,8 +15,13 @@
   Width / height / weight / margin live inline on each Button because
   Android often ignores layout_* attributes set via styles in nested-
   LinearLayout setups, which previously collapsed columns to wrap_content.
+
+  The key labels (digits, operators, symbols) are the same in every
+  language, so they stay in this file and HardcodedText is ignored.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="HardcodedText"
     android:id="@+id/floating_root"
     android:layout_width="260dp"
     android:layout_height="wrap_content"
