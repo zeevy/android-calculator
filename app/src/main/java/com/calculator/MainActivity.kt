@@ -1,5 +1,6 @@
 package com.calculator
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -7,12 +8,16 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.calculator.core.data.settings.UserSettings
 import com.calculator.core.designsystem.theme.CalculatorTheme
 import com.calculator.feature.settings.SettingsViewModel
 import com.calculator.navigation.CalculatorNavHost
+import com.calculator.navigation.ShortcutRequest
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
@@ -33,6 +38,11 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val settingsViewModel: SettingsViewModel by viewModels()
 
+    // Not saved: after a config change or process restore the back stack
+    // already shows the tool, so the request must not run again.
+    private var shortcut by mutableStateOf<ShortcutRequest?>(null)
+    private var shortcutSerial = 0
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Must be called before super.onCreate. The splash stays up until
         // the saved settings are read, so the first frame already uses
@@ -42,15 +52,27 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        // Launcher shortcuts pass an extra here so the nav host can
-        // jump straight to that destination instead of starting on the
-        // basic calculator. Only on a fresh start: after the process was
-        // killed, the restored back stack already shows where the user was.
-        val shortcut = if (savedInstanceState == null) intent?.getStringExtra(SHORTCUT_DESTINATION) else null
+        // Launcher shortcuts pass an extra so the nav host can open that
+        // tool. Only on a fresh start: after the process was killed, the
+        // restored back stack already shows where the user was.
+        if (savedInstanceState == null) requestShortcut(intent)
 
         setContent {
-            ThemedCalculatorRoot(startDestinationHint = shortcut, viewModel = settingsViewModel)
+            ThemedCalculatorRoot(shortcut = shortcut, viewModel = settingsViewModel)
         }
+    }
+
+    // The activity is singleTask, so a shortcut tapped while the app is
+    // open arrives here and not in onCreate.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        requestShortcut(intent)
+    }
+
+    private fun requestShortcut(intent: Intent?) {
+        val destination = intent?.getStringExtra(SHORTCUT_DESTINATION) ?: return
+        shortcut = ShortcutRequest(destination, ++shortcutSerial)
     }
 
     companion object {
@@ -64,7 +86,7 @@ class MainActivity : ComponentActivity() {
  */
 @Composable
 private fun ThemedCalculatorRoot(
-    startDestinationHint: String?,
+    shortcut: ShortcutRequest?,
     viewModel: SettingsViewModel,
 ) {
     // Nothing is drawn until the settings load; the splash covers it.
@@ -79,6 +101,6 @@ private fun ThemedCalculatorRoot(
         darkTheme = darkTheme,
         dynamicColor = settings.dynamicColor,
     ) {
-        CalculatorNavHost(startDestinationHint = startDestinationHint)
+        CalculatorNavHost(shortcut = shortcut)
     }
 }
