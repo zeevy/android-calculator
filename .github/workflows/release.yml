@@ -7,7 +7,8 @@
 #                    ──>  publish-play
 #
 # 1. `build-artifacts` assembles the release APK + AAB, signed with the
-#    upload key from secrets, and uploads them.
+#    upload key from secrets, and uploads them. It fails when the key is
+#    missing.
 # 2. `publish-release` attaches the APK + AAB to a draft GitHub release.
 #    Only runs for tag pushes.
 # 3. `publish-play` uploads the AAB to Google Play. Only runs for tag
@@ -42,6 +43,9 @@ jobs:
     name: Build release artifacts
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # GitHub creates the environment on first use. Add required reviewers
+    # to it in the repository settings to gate manual runs.
+    environment: release
 
     steps:
       - name: Checkout
@@ -88,8 +92,9 @@ jobs:
         with:
           cache-read-only: true
 
-      # Without the secrets (a fork, or before the key exists) the build
-      # stays unsigned, which Play rejects.
+      # Every run of this workflow is a release (a tag push, or a dispatch
+      # for a tag), so an empty signing secret stops the build. An unsigned
+      # APK or AAB must never reach a release.
       - name: Decode the upload keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -98,7 +103,8 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
             echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
           else
-            echo "::warning::No RELEASE_KEYSTORE_BASE64 secret: the build is unsigned."
+            echo "::error::No RELEASE_KEYSTORE_BASE64 secret. A release must be signed."
+            exit 1
           fi
 
       - name: Assemble release APK and AAB
