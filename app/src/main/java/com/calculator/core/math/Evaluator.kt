@@ -106,6 +106,9 @@ class Evaluator(
 
                 is Token.Function -> operators.push(token)
 
+                // Prefix: nothing is popped, it waits for its operand.
+                Token.Negate -> operators.push(token)
+
                 is Token.Op -> {
                     while (operators.isNotEmpty()) {
                         val top = operators.peek()
@@ -158,10 +161,13 @@ class Evaluator(
     /**
      * Should the top-of-stack operator be popped before pushing [incoming]?
      * Functions always pop first (they bind tighter than any binary op).
+     * A unary minus pops before every operator except `^`, so `-2^2` is
+     * `-(2^2)` while `-2×3` and `10÷-(2+3)` negate only their own operand.
      */
     private fun shouldPopForOperator(top: Token, incoming: Operator): Boolean =
         when (top) {
             is Token.Function -> true
+            Token.Negate -> incoming != Operator.Power
             is Token.Op ->
                 top.operator.precedence > incoming.precedence ||
                     (top.operator.precedence == incoming.precedence && !incoming.rightAssociative)
@@ -196,6 +202,10 @@ class Evaluator(
                 Token.Factorial -> {
                     check(stack.isNotEmpty()) { "'!' missing operand" }
                     stack.push(factorial(stack.pop()))
+                }
+                Token.Negate -> {
+                    check(stack.isNotEmpty()) { "'-' missing operand" }
+                    stack.push(stack.pop().negate())
                 }
                 Token.LeftParen, Token.RightParen ->
                     error("parenthesis leaked into RPN output: $token")

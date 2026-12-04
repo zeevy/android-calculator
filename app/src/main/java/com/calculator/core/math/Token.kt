@@ -7,8 +7,8 @@ import java.math.BigDecimal
  *
  * Tokens are deliberately coarse: the expression grammar covers numbers,
  * binary operators, parentheses, and named functions like `sin(...)`.
- * Unary minus is handled at the tokenizer level by inspecting the previous
- * token, so it does not require a dedicated [Token] variant.
+ * A unary minus right before a plain number is folded into the literal;
+ * any other unary minus becomes [Negate].
  */
 sealed interface Token {
     /** A decimal literal. */
@@ -38,6 +38,14 @@ sealed interface Token {
      * it consumes exactly one value off the RPN stack.
      */
     data object Factorial : Token
+
+    /**
+     * Prefix unary minus before a bracket, a function, a constant or a
+     * literal that is followed by `^` or `!`. It binds tighter than `×`
+     * and `÷` but looser than `^` and `!`, so `10÷-(2+3)` is `-2` and
+     * `-2^2` is `-4`.
+     */
+    data object Negate : Token
 }
 
 /**

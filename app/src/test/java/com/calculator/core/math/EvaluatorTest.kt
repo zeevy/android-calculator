@@ -32,8 +32,6 @@ class EvaluatorTest {
         "'10-4÷2',        8",
         "'10÷4',          2.5",
         "'-5+3',          -2",
-        // `-(2+3)` and other unary-minus-before-`(` cases land in Phase 1 follow-up;
-        // tokenizer currently only folds unary minus into a following digit.
         "'2×(3+(4-1))',   12",
         "'1.5+2.25',      3.75",
         "'100÷3',         33.33333333333333", // truncated to DECIMAL64 precision
@@ -194,6 +192,51 @@ class EvaluatorTest {
         val result = evaluator.evaluate("10+-(2+3)")
         assertInstanceOf(EvaluationResult.Success::class.java, result)
         assertEquals(0, (result as EvaluationResult.Success).value.compareTo(BigDecimal("5")))
+    }
+
+    // A unary minus before a bracket, function or constant binds to that
+    // operand only, also after ÷ and ^ (issue 111).
+    @ParameterizedTest(name = "{0} = {1}")
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "10÷-(2+3)|-2",
+            "2^-(1+1)|0.25",
+            "8÷-2^2|-2",
+            "12÷-3!|-2",
+            "-(2+3)×4|-20",
+            "2×-(3)×4|-24",
+            "-2^2|-4",
+            "-5!|-120",
+            "---5|-5",
+        ],
+    )
+    fun unaryMinusBindsToItsOwnOperand(
+        expression: String,
+        expected: String,
+    ) {
+        val result = evaluator.evaluate(expression)
+        assertInstanceOf(EvaluationResult.Success::class.java, result)
+        val actual = (result as EvaluationResult.Success).value
+        assertEquals(0, actual.compareTo(BigDecimal(expected)), "expected $expected but got $actual")
+    }
+
+    @Test
+    fun unaryMinusBeforePiAfterDivide() {
+        val result = evaluator.evaluate("8÷-π") as EvaluationResult.Success
+        assertEquals(-2.546479089470, result.value.toDouble(), 1e-12)
+    }
+
+    @Test
+    fun unaryMinusBeforeAFunctionAfterDivide() {
+        val degrees = Evaluator(angleMode = AngleMode.Degree)
+        val result = degrees.evaluate("5÷-sin(30)") as EvaluationResult.Success
+        assertEquals(0, result.value.compareTo(BigDecimal("-10")))
+    }
+
+    @Test
+    fun factorialRightAfterUnaryMinusIsRejected() {
+        assertInstanceOf(EvaluationResult.Error.UnknownToken::class.java, evaluator.evaluate("-!"))
     }
 
     // ----- Percentage -----

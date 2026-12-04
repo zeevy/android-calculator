@@ -9,8 +9,8 @@ import java.math.BigDecimal
  *  - Whitespace is ignored.
  *  - Both ASCII `*` `/` and the typographic `×` `÷` are accepted for multiplication and division.
  *  - A leading `-` (or one immediately after an operator or open paren) is
- *    folded into the following numeric literal so the evaluator does not
- *    need a dedicated unary-minus rule.
+ *    folded into a following plain numeric literal. Any other unary minus
+ *    becomes [Token.Negate].
  *
  * Anything it cannot classify produces a [TokenizationException] - the
  * evaluator wraps this into a typed [EvaluationResult.Error] for callers.
@@ -35,9 +35,6 @@ class Tokenizer {
                 c.isWhitespace() -> index++
 
                 c.isDigit() || c == '.' -> {
-                    // Detect unary minus by inspecting the previous token: a `-`
-                    // is unary if it appears at the start of input, immediately
-                    // after an operator, or immediately after `(`.
                     val (literal, consumed) = readNumber(expression, index)
                     tokens += Token.Number(BigDecimal(literal))
                     index += consumed
@@ -68,19 +65,12 @@ class Tokenizer {
                     val nextChar = expression.getOrNull(nextIdx)
                     if (nextChar != null && (nextChar.isDigit() || nextChar == '.')) {
                         val (literal, consumed) = readNumber(expression, nextIdx)
-                        // Look at the character immediately after the
-                        // numeric literal. If it's a postfix operator that
-                        // binds tighter than unary minus (`!` factorial,
-                        // `^` power), do NOT fold the sign into the literal
-                        // - mathematical convention is `-5!` = `-(5!)` =
-                        // `-120` and `-2^2` = `-(2^2)` = `-4`. Rewrite to
-                        // `-1 × <literal> <postfix>` so factorial / power
-                        // apply to the positive operand and the negation
-                        // is applied last.
+                        // `!` and `^` bind tighter than unary minus:
+                        // `-5!` is `-(5!)` and `-2^2` is `-(2^2)`. So the
+                        // sign is not folded into the literal there.
                         val tail = expression.getOrNull(nextIdx + consumed)
                         if (tail == '!' || tail == '^') {
-                            tokens += Token.Number(BigDecimal.ONE.negate())
-                            tokens += Token.Op(Operator.Multiply)
+                            tokens += Token.Negate
                             index++
                         } else {
                             // Common case: fold the sign into the literal.
@@ -88,12 +78,10 @@ class Tokenizer {
                             index += consumed + 1
                         }
                     } else {
-                        // Unary minus before `(` or another `-`: rewrite as
-                        // `-1 ×` so the existing binary-operator pipeline
-                        // handles it correctly. `-(2+3)` becomes `-1×(2+3) = -5`
-                        // and `--5` becomes `-1×-5 = 5`.
-                        tokens += Token.Number(BigDecimal.ONE.negate())
-                        tokens += Token.Op(Operator.Multiply)
+                        // Before `(`, a function, a constant or another `-`.
+                        // A real prefix operator, not `-1 ×`: that rewrite
+                        // made `10÷-(2+3)` read as `(10÷-1)×5`.
+                        tokens += Token.Negate
                         index++
                     }
                 }
@@ -124,7 +112,8 @@ class Tokenizer {
                     if (previous == null ||
                         previous is Token.Op ||
                         previous is Token.LeftParen ||
-                        previous is Token.Function
+                        previous is Token.Function ||
+                        previous is Token.Negate
                     ) {
                         throw TokenizationException("'!' at index $index has no operand")
                     }
@@ -180,11 +169,12 @@ class Tokenizer {
 
     /**
      * A `-` is unary when nothing precedes it that could be its left operand:
-     * the start of input, an operator, or an open parenthesis.
+     * the start of input, an operator, an open parenthesis, a function or
+     * another unary minus.
      */
     private fun isUnaryMinusContext(soFar: List<Token>): Boolean =
         when (soFar.lastOrNull()) {
-            null, is Token.Op, Token.LeftParen, is Token.Function -> true
+            null, is Token.Op, Token.LeftParen, is Token.Function, Token.Negate -> true
             else -> false
         }
 
