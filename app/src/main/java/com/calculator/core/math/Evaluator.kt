@@ -118,7 +118,7 @@ class Evaluator(
                     operators.push(token)
                 }
 
-                Token.Factorial -> {
+                Token.Factorial, Token.Percent -> {
                     // Postfix: emit straight to output. It binds tighter
                     // than any infix op, so it operates on whatever
                     // operand was just emitted - whether that was a
@@ -185,35 +185,56 @@ class Evaluator(
      *   argument (e.g. `log(-1)`, `sqrt(-1)`).
      */
     private fun computeRpn(rpn: List<Token>): BigDecimal {
-        val stack = ArrayDeque<BigDecimal>()
+        val stack = ArrayDeque<Operand>()
         for (token in rpn) {
             when (token) {
-                is Token.Number -> stack.push(token.value)
+                is Token.Number -> stack.push(Operand(token.value))
                 is Token.Op -> {
                     check(stack.size >= 2) { "operator '${token.operator.symbol}' missing operands" }
                     val right = stack.pop()
                     val left = stack.pop()
-                    stack.push(apply(token.operator, left, right))
+                    stack.push(Operand(apply(token.operator, left.value, rightValue(token.operator, left, right))))
                 }
                 is Token.Function -> {
                     check(stack.isNotEmpty()) { "function '${token.func.keyword}' missing argument" }
-                    stack.push(applyFunction(token.func, stack.pop()))
+                    stack.push(Operand(applyFunction(token.func, stack.pop().value)))
                 }
                 Token.Factorial -> {
                     check(stack.isNotEmpty()) { "'!' missing operand" }
-                    stack.push(factorial(stack.pop()))
+                    stack.push(Operand(factorial(stack.pop().value)))
+                }
+                Token.Percent -> {
+                    check(stack.isNotEmpty()) { "'%' missing operand" }
+                    stack.push(Operand(stack.pop().value.movePointLeft(2), fromPercent = true))
                 }
                 Token.Negate -> {
                     check(stack.isNotEmpty()) { "'-' missing operand" }
-                    stack.push(stack.pop().negate())
+                    val operand = stack.pop()
+                    stack.push(operand.copy(value = operand.value.negate()))
                 }
                 Token.LeftParen, Token.RightParen ->
                     error("parenthesis leaked into RPN output: $token")
             }
         }
         check(stack.size == 1) { "expression did not reduce to a single value" }
-        return stack.pop()
+        return stack.pop().value
     }
+
+    /**
+     * The right operand as [op] should see it. After `+` or `-` a percent is
+     * a share of the left side, the way phone calculators work:
+     * `200-10%` is `200 - 20`. Every other operator takes the plain value.
+     */
+    private fun rightValue(
+        op: Operator,
+        left: Operand,
+        right: Operand,
+    ): BigDecimal =
+        if (right.fromPercent && (op == Operator.Add || op == Operator.Subtract)) {
+            left.value.multiply(right.value)
+        } else {
+            right.value
+        }
 
     private fun apply(
         op: Operator,
@@ -367,6 +388,17 @@ class Evaluator(
         private const val TAN_ASYMPTOTE_EPSILON = 1e-12
     }
 }
+
+/**
+ * A value on the RPN stack.
+ *
+ * @property fromPercent true when the value came straight from a postfix `%`,
+ *   so `+` and `-` can read it as a share of their left side.
+ */
+private data class Operand(
+    val value: BigDecimal,
+    val fromPercent: Boolean = false,
+)
 
 /** Signals an out-of-domain argument (e.g. `log(-1)`), with the broken rule. */
 private class DomainException(

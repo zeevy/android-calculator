@@ -573,10 +573,10 @@ class BasicCalculatorViewModelTest {
         }
 
         @Test
-        fun `percent after plus behaves as postfix divide`() {
+        fun `percent after plus adds that share of the left side`() {
             type("1", "0", "0", "+", "1", "0", "%")
             equals()
-            assertEquals("100.1", state.expression)
+            assertEquals("110", state.expression)
         }
 
         @Test

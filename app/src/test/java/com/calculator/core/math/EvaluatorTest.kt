@@ -248,13 +248,41 @@ class EvaluatorTest {
         assertEquals(0, (result as EvaluationResult.Success).value.compareTo(BigDecimal("0.05")))
     }
 
-    @Test
-    fun percentAfterAddBehavesAsPostfixDivision() {
-        // `100+10%` = `100 + 10÷100` = 100.1 (postfix-divide semantics,
-        // not iOS-style `10% of 100`).
-        val result = evaluator.evaluate("100+10%")
+    // Percent applies to its own operand only; after + or - it is a share
+    // of the left side (issue 112).
+    @ParameterizedTest(name = "{0} = {1}")
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "100+10%|110",
+            "200-10%|180",
+            "10÷5%|200",
+            "8÷50%|16",
+            "100×(1-10%)|90",
+            "100+-10%|90",
+            "-5%|-0.05",
+            "50%+50%|0.75",
+        ],
+    )
+    fun percentAppliesToItsOwnOperand(
+        expression: String,
+        expected: String,
+    ) {
+        val result = evaluator.evaluate(expression)
         assertInstanceOf(EvaluationResult.Success::class.java, result)
-        assertEquals(0, (result as EvaluationResult.Success).value.compareTo(BigDecimal("100.1")))
+        val actual = (result as EvaluationResult.Success).value
+        assertEquals(0, actual.compareTo(BigDecimal(expected)), "expected $expected but got $actual")
+    }
+
+    @Test
+    fun percentAfterPowerIsASquareRoot() {
+        val result = evaluator.evaluate("2^50%") as EvaluationResult.Success
+        assertEquals(1.414213562373, result.value.toDouble(), 1e-12)
+    }
+
+    @Test
+    fun percentWithNoOperandIsRejected() {
+        assertInstanceOf(EvaluationResult.Error.UnknownToken::class.java, evaluator.evaluate("5+%"))
     }
 
     @Test

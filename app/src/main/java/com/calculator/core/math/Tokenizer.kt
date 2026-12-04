@@ -96,28 +96,14 @@ class Tokenizer {
                     index++
                 }
 
-                c == '%' -> {
-                    // Postfix percentage: rewrite `N%` as `N ÷ 100`. So
-                    // `5%` → `0.05` and `100+10%` → `100 + 10÷100` → `100.1`.
-                    tokens += Token.Op(Operator.Divide)
-                    tokens += Token.Number(BigDecimal(PERCENT_DIVISOR))
-                    index++
-                }
-
-                c == '!' -> {
-                    // Postfix factorial. Like %, it only makes sense after
+                c == '%' || c == '!' -> {
+                    // Postfix percent and factorial only make sense after
                     // an operand-producing token (number, `)`, π/e, another
-                    // `!`). Anything else is a tokenization error.
-                    val previous = tokens.lastOrNull()
-                    if (previous == null ||
-                        previous is Token.Op ||
-                        previous is Token.LeftParen ||
-                        previous is Token.Function ||
-                        previous is Token.Negate
-                    ) {
-                        throw TokenizationException("'!' at index $index has no operand")
+                    // postfix). Anything else is a tokenization error.
+                    if (!endsWithOperand(tokens)) {
+                        throw TokenizationException("'$c' at index $index has no operand")
                     }
-                    tokens += Token.Factorial
+                    tokens += if (c == '%') Token.Percent else Token.Factorial
                     index++
                 }
 
@@ -178,6 +164,13 @@ class Tokenizer {
             else -> false
         }
 
+    /** True when the last token can be the operand of a postfix `%` or `!`. */
+    private fun endsWithOperand(soFar: List<Token>): Boolean =
+        when (soFar.lastOrNull()) {
+            null, is Token.Op, Token.LeftParen, is Token.Function, Token.Negate -> false
+            else -> true
+        }
+
     /**
      * Read a lower-case keyword (function name or constant) starting at [start].
      *
@@ -194,11 +187,6 @@ class Tokenizer {
             end++
         }
         return source.substring(start, end).lowercase() to (end - start)
-    }
-
-    private companion object {
-        /** Divisor used to rewrite postfix `%`: `N%` becomes `N ÷ 100`. */
-        const val PERCENT_DIVISOR = "100"
     }
 }
 

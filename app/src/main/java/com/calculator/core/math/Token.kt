@@ -40,6 +40,13 @@ sealed interface Token {
     data object Factorial : Token
 
     /**
+     * Postfix percent (`%`). Divides only the operand right before it by
+     * 100, so `10÷5%` is `10÷0.05 = 200`. After `+` or `-` it is a share of
+     * the left side: `100+10%` is `100 + 10% of 100 = 110`.
+     */
+    data object Percent : Token
+
+    /**
      * Prefix unary minus before a bracket, a function, a constant or a
      * literal that is followed by `^` or `!`. It binds tighter than `×`
      * and `÷` but looser than `^` and `!`, so `10÷-(2+3)` is `-2` and
