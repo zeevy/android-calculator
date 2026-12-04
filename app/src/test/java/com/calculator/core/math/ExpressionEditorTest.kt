@@ -113,4 +113,16 @@ class ExpressionEditorTest {
         val result = Evaluator().evaluate(ExpressionEditor.completeForEquals("2×(3+").first)
         assertEquals(0, (result as EvaluationResult.Success).value.compareTo(BigDecimal("12")))
     }
+
+    @Test
+    fun `a pasted number follows the typing rules`() {
+        assertEquals("5.5", type("0", "5.5"))
+        assertEquals("1.5", type("2", ".", "5", "1.5"))
+        assertEquals("5+(-3)", type("5", "+", "-3"))
+        assertEquals("5+2.5", type("5", "+", "2.5"))
+        assertEquals("-3", type("-3"))
+        assertEquals("(-3", type("(", "-3"))
+        assertEquals("(2+1)×4.5", type("(", "2", "+", "1", ")", "4.5"))
+        assertEquals("5-(-3)", type("5", "-", "-3"))
+    }
 }

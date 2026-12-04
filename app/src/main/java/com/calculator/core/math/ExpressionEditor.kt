@@ -151,8 +151,35 @@ object ExpressionEditor {
             // Drop a stray leading `+`, `×`, `÷`, `^` (but allow leading `-` for negation).
             isOperator && expr.isEmpty() && symbol != "-" -> expr
             symbol == "." -> appendDecimal(expr)
+            symbol.length > 1 && PastedNumberRegex.matches(symbol) -> appendNumber(expr, symbol)
             symbol.length == 1 && symbol[0].isDigit() && currentNumberIsLoneZero(expr) -> expr.dropLast(1) + symbol
             else -> expr + symbol
+        }
+    }
+
+    /**
+     * A whole number pasted or recalled from the tape. It follows the same
+     * rules as typed digits: it replaces the number being typed (a lone `0`
+     * or `2.5`), follows a closing `)`, `%` or `!` as a product, and a
+     * negative one after an operator is wrapped in brackets (`5+(-3)`).
+     */
+    private fun appendNumber(
+        expr: String,
+        number: String,
+    ): String {
+        val last = expr.lastOrNull()
+        return when {
+            last == null || last == '(' -> expr + number
+            last in ArithmeticOperators ->
+                if (number.startsWith('-')) "$expr($number)" else expr + number
+            last == ')' || last == '%' || last == '!' -> "$expr×" + if (number.startsWith('-')) "($number)" else number
+            else -> {
+                // The number being typed (digits, `.`, `E`) is replaced.
+                val start = expr.indexOfLast { it in ArithmeticOperators || it == '(' || it == ')' || it == '%' || it == '!' } + 1
+                val prefix = expr.substring(0, start)
+                val endsWithOperator = prefix.isNotEmpty() && prefix.last() in ArithmeticOperators
+                if (number.startsWith('-') && endsWithOperator) "$prefix($number)" else prefix + number
+            }
         }
     }
 
@@ -178,6 +205,9 @@ object ExpressionEditor {
         val prev = expr.getOrNull(expr.length - 2) ?: return true
         return prev in ArithmeticOperators || prev == '('
     }
+
+    /** A multi-character number such as `5.5`, `-3` or `1.26E30`, as pasted or recalled. */
+    private val PastedNumberRegex = Regex("-?\\d+(?:\\.\\d+)?(?:E-?\\d+)?")
 
     /** The number right before a trailing operator, for `1 + =` completion. */
     private val PrecedingNumberRegex = Regex("(\\d+(?:\\.\\d+)?(?:E-?\\d+)?)[+\\-×÷*/^]$")
