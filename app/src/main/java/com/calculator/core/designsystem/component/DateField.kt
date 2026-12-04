@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.calculator.R
@@ -53,7 +54,7 @@ fun DateField(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
                 .background(scheme.surfaceContainerHigh)
-                .clickable { pickerOpen = true }
+                .clickable(role = Role.Button) { pickerOpen = true }
                 .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Text(

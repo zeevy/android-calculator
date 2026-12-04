@@ -221,6 +221,8 @@
     <string name="tipsplit_tip_amount_input">Tip amount</string>
     <string name="tipsplit_people">People</string>
     <string name="tipsplit_round_up">Round up per person</string>
+    <string name="tipsplit_fewer_people">Fewer people</string>
+    <string name="tipsplit_more_people">More people</string>
     <string name="tipsplit_tip_amount">Tip amount</string>
     <string name="tipsplit_total">Total</string>
     <string name="tipsplit_per_person">Per person</string>

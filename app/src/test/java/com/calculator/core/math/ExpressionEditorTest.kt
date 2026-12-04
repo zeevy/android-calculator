@@ -1,9 +1,9 @@
 package com.calculator.core.math
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 import java.math.MathContext
-import org.junit.jupiter.api.Test
 
 /** Keypad input rules shared by the app, the widget and the floating calculator. */
 class ExpressionEditorTest {

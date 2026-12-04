@@ -384,6 +384,8 @@
     <string name="tipsplit_tip_amount_input">टिप राशि</string>
     <string name="tipsplit_people">लोग</string>
     <string name="tipsplit_round_up">प्रति व्यक्ति राशि ऊपर पूर्णांक करें</string>
+    <string name="tipsplit_fewer_people">कम लोग</string>
+    <string name="tipsplit_more_people">ज्यादा लोग</string>
     <string name="tipsplit_tip_amount">टिप राशि</string>
     <string name="tipsplit_total">कुल</string>
     <string name="tipsplit_per_person">प्रति व्यक्ति</string>

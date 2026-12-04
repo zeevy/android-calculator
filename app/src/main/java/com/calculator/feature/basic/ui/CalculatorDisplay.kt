@@ -52,7 +52,6 @@ import com.calculator.core.common.format.NumberFormatter
 import com.calculator.core.data.tape.TapeEntry
 import com.calculator.core.math.AngleMode
 import kotlinx.coroutines.launch
-import java.math.BigDecimal
 
 /**
  * Display section: expression + live preview bottom-right, mode chips

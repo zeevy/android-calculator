@@ -23,6 +23,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.calculator.R
@@ -124,7 +127,11 @@ private fun PeopleStepper(people: Int, onChange: (Int) -> Unit) {
             color = scheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        StepperButton(symbol = "-", enabled = people > 1) {
+        StepperButton(
+            symbol = "-",
+            description = stringResource(R.string.tipsplit_fewer_people),
+            enabled = people > 1,
+        ) {
             onChange((people - 1).coerceAtLeast(1))
         }
         Spacer(Modifier.size(16.dp))
@@ -134,14 +141,18 @@ private fun PeopleStepper(people: Int, onChange: (Int) -> Unit) {
             color = scheme.primary,
         )
         Spacer(Modifier.size(16.dp))
-        StepperButton(symbol = "+", enabled = true) {
+        StepperButton(
+            symbol = "+",
+            description = stringResource(R.string.tipsplit_more_people),
+            enabled = true,
+        ) {
             onChange(people + 1)
         }
     }
 }
 
 @Composable
-private fun StepperButton(symbol: String, enabled: Boolean, onClick: () -> Unit) {
+private fun StepperButton(symbol: String, description: String, enabled: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val alpha = if (enabled) 1f else DISABLED_ALPHA
     Text(
@@ -154,7 +165,8 @@ private fun StepperButton(symbol: String, enabled: Boolean, onClick: () -> Unit)
                 .size(36.dp)
                 .clip(RoundedCornerShape(18.dp))
                 .background(scheme.onSurface.copy(alpha = 0.08f * alpha))
-                .clickable(enabled = enabled, onClick = onClick)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = description }
                 .padding(top = 2.dp),
     )
 }
