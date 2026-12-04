@@ -37,13 +37,10 @@ class Evaluator(
     private val tokenizer = Tokenizer()
 
     // Applied after Double-backed ops (roots, trig, logs). A Double holds
-    // about 15 good digits, so keep that many and no more: fewer made
-    // √2×√2 come out as 1.99999999894 at the default precision of 12.
-    private val transcendentalContext =
-        MathContext(
-            mathContext.precision.coerceAtMost(DOUBLE_DIGITS),
-            mathContext.roundingMode,
-        )
+    // about 15 good digits, so keep that many whatever the precision
+    // setting: the final result is rounded to the setting anyway, and
+    // fewer digits here made √2×√2 come out as 1.99999999998 at 12.
+    private val transcendentalContext = MathContext(DOUBLE_DIGITS, mathContext.roundingMode)
 
     /**
      * Evaluate the given expression.
