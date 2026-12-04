@@ -18,6 +18,7 @@ import java.time.LocalDate
  *  - Fertile window: 6-day span ending the day after ovulation
  *    (`[ovulation − 5, ovulation + 1]`).
  *  - Estimated due date if conception this cycle: `LMP + 280 days`
+ *    adjusted by the cycle length: `LMP + 280 + (cycle length - 28)`
  *    (Naegele's rule).
  *
  * **Explicitly an estimator.** UI must show a disclaimer that the
@@ -48,7 +49,8 @@ object OvulationCalculator {
         val ovulation = nextPeriod.minusDays(LUTEAL_PHASE_DAYS.toLong())
         val fertileStart = ovulation.minusDays(FERTILE_WINDOW_BEFORE_OVULATION)
         val fertileEnd = ovulation.plusDays(FERTILE_WINDOW_AFTER_OVULATION)
-        val dueDate = lmp.plusDays(GESTATION_DAYS)
+        // Naegele's rule, adjusted for a cycle that is not 28 days.
+        val dueDate = lmp.plusDays(GESTATION_DAYS + (cycleLengthDays - DEFAULT_CYCLE_DAYS))
         // Each subsequent period is one cycle length after the previous;
         // the first entry is always [nextPeriod].
         val upcomingPeriods = (0 until UPCOMING_PERIOD_COUNT).map { i ->

@@ -71,7 +71,7 @@ class OvulationCalculatorGoldenTest {
         )
     }
 
-    @DisplayName("due date = LMP + 280 days (Naegele's rule)")
+    @DisplayName("due date = LMP + 280 days for a 28-day cycle (Naegele's rule)")
     @ParameterizedTest(name = "LMP={0} -> due={1}")
     @CsvSource(
         "2025-01-01,    2025-10-08",
