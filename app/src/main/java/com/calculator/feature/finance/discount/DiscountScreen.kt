@@ -1,7 +1,6 @@
 package com.calculator.feature.finance.discount
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +12,7 @@ import com.calculator.R
 import com.calculator.core.common.format.NumberFormatter
 import com.calculator.core.common.input.InputResult
 import com.calculator.core.designsystem.component.LifeCalcCard
+import com.calculator.core.designsystem.component.LifeCalcInvalidText
 import com.calculator.core.designsystem.component.LifeCalcNumberField
 import com.calculator.core.designsystem.component.LifeCalcOutputRow
 import com.calculator.core.designsystem.component.LifeCalcSectionLabel
@@ -89,11 +89,7 @@ fun DiscountScreen(onOpenMenu: () -> Unit) {
         LifeCalcCard {
             LifeCalcSectionLabel(stringResource(R.string.discount_section_result))
             if (output == null) {
-                Text(
-                    text = stringResource(R.string.discount_error_invalid),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.error,
-                )
+                LifeCalcInvalidText(stringResource(R.string.discount_error_invalid))
             } else {
                 LifeCalcOutputRow(
                     label = stringResource(R.string.discount_savings),

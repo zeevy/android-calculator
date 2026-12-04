@@ -1,7 +1,6 @@
 package com.calculator.feature.math.percent
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import com.calculator.R
 import com.calculator.core.common.input.InputResult
 import com.calculator.core.designsystem.component.LifeCalcCard
+import com.calculator.core.designsystem.component.LifeCalcInvalidText
 import com.calculator.core.designsystem.component.LifeCalcNumberField
 import com.calculator.core.designsystem.component.LifeCalcOutputRow
 import com.calculator.core.designsystem.component.LifeCalcSectionLabel
@@ -79,11 +79,7 @@ fun PercentScreen(onOpenMenu: () -> Unit) {
             LifeCalcSectionLabel(stringResource(R.string.percent_section_result))
             when (input) {
                 is InputResult.Invalid ->
-                    Text(
-                        text = stringResource(R.string.percent_error_invalid),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = scheme.error,
-                    )
+                    LifeCalcInvalidText(stringResource(R.string.percent_error_invalid))
                 is InputResult.Ok -> {
                     val result = input.value
                     val label =

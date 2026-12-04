@@ -1,7 +1,6 @@
 package com.calculator.feature.finance.investment
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +12,7 @@ import com.calculator.R
 import com.calculator.core.common.format.NumberFormatter
 import com.calculator.core.common.input.InputResult
 import com.calculator.core.designsystem.component.LifeCalcCard
+import com.calculator.core.designsystem.component.LifeCalcInvalidText
 import com.calculator.core.designsystem.component.LifeCalcNumberField
 import com.calculator.core.designsystem.component.LifeCalcOutputRow
 import com.calculator.core.designsystem.component.LifeCalcSectionLabel
@@ -115,17 +115,14 @@ fun InvestmentScreen(onOpenMenu: () -> Unit) {
             LifeCalcSectionLabel(stringResource(R.string.investment_section_result))
             when (input) {
                 is InputResult.Invalid ->
-                    Text(
-                        text =
-                            stringResource(
-                                if (mode == InvestmentMode.Cagr) {
-                                    R.string.investment_cagr_error_invalid
-                                } else {
-                                    R.string.investment_error_invalid
-                                },
-                            ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = scheme.error,
+                    LifeCalcInvalidText(
+                        stringResource(
+                            if (mode == InvestmentMode.Cagr) {
+                                R.string.investment_cagr_error_invalid
+                            } else {
+                                R.string.investment_error_invalid
+                            },
+                        ),
                     )
                 is InputResult.Ok ->
                     when (val result = input.value) {

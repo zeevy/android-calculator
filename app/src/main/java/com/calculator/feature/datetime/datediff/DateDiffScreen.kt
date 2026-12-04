@@ -20,6 +20,7 @@ import com.calculator.core.common.input.InputResult
 import com.calculator.core.common.time.LocalClock
 import com.calculator.core.designsystem.component.DateField
 import com.calculator.core.designsystem.component.LifeCalcCard
+import com.calculator.core.designsystem.component.LifeCalcInvalidText
 import com.calculator.core.designsystem.component.LifeCalcNumberField
 import com.calculator.core.designsystem.component.LifeCalcOutputRow
 import com.calculator.core.designsystem.component.LifeCalcSectionLabel
@@ -120,11 +121,7 @@ fun DateDiffScreen(onOpenMenu: () -> Unit) {
             } else {
                 val result = (offsetInput as? InputResult.Ok)?.value
                 if (result == null) {
-                    Text(
-                        text = stringResource(R.string.datediff_error_invalid_offset),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = scheme.error,
-                    )
+                    LifeCalcInvalidText(stringResource(R.string.datediff_error_invalid_offset))
                 } else {
                     // Stacked layout: full "Wednesday, 18 February 2026"
                     // strings are too wide to share a line with the

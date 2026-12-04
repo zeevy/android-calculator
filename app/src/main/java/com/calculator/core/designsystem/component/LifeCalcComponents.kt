@@ -266,6 +266,20 @@ fun LifeCalcOutputRow(label: String, value: String, accent: Boolean = false) {
 }
 
 /**
+ * Error line shown in a result card when the inputs cannot be calculated.
+ *
+ * @param text Message to show, in the error colour.
+ */
+@Composable
+fun LifeCalcInvalidText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.error,
+    )
+}
+
+/**
  * Two-option segmented control. Use for toggles like Metric/Imperial,
  * Forward/Reverse, Intra-state/Inter-state.
  *

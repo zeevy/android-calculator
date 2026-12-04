@@ -30,6 +30,7 @@ import com.calculator.R
 import com.calculator.core.common.format.NumberFormatter
 import com.calculator.core.common.input.InputResult
 import com.calculator.core.designsystem.component.LifeCalcCard
+import com.calculator.core.designsystem.component.LifeCalcInvalidText
 import com.calculator.core.designsystem.component.LifeCalcNumberField
 import com.calculator.core.designsystem.component.LifeCalcOutputRow
 import com.calculator.core.designsystem.component.LifeCalcSectionLabel
@@ -149,11 +150,7 @@ fun GstScreen(
         LifeCalcCard {
             LifeCalcSectionLabel(stringResource(R.string.gst_section_result))
             if (output == null) {
-                Text(
-                    text = stringResource(R.string.gst_error_invalid),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.error,
-                )
+                LifeCalcInvalidText(stringResource(R.string.gst_error_invalid))
             } else {
                 val result = output.result
                 LifeCalcOutputRow(stringResource(R.string.gst_label_net), NumberFormatter.money(result.net))
