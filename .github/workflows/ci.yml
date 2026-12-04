@@ -66,6 +66,21 @@ jobs:
             fi
           done
           exit $fail
+      # core/ never depends on a feature or the app shell. core/math and
+      # core/domain are pure Kotlin, so they import nothing from Android.
+      - name: Check core package boundaries
+        run: |
+          fail=0
+          if grep -rnE "com\.calculator\.(feature|navigation)\b" app/src/main/java/com/calculator/core; then
+            echo "::error::core/ uses a feature or the app shell."
+            fail=1
+          fi
+          if grep -rnE "^import (android|androidx)\." \
+            app/src/main/java/com/calculator/core/math app/src/main/java/com/calculator/core/domain; then
+            echo "::error::core/math and core/domain must not import android. or androidx."
+            fail=1
+          fi
+          exit $fail
       # User text lives in strings.xml so it can be translated.
       - name: Check for hard-coded user text
         run: |
