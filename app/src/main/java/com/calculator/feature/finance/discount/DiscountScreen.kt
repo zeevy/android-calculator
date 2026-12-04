@@ -1,6 +1,5 @@
 package com.calculator.feature.finance.discount
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,7 +50,6 @@ fun DiscountScreen(onOpenMenu: () -> Unit) {
             discountInput(mrp, percentOff, finalPrice, finalIsSource)
         }
     val output = (input as? InputResult.Ok)?.value
-    val scheme = MaterialTheme.colorScheme
 
     LifeCalculatorScaffold(
         title = stringResource(R.string.discount_title),

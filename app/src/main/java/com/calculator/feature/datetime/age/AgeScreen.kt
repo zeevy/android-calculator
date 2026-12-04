@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.calculator.R
 import com.calculator.core.common.time.LocalClock
@@ -19,7 +20,6 @@ import com.calculator.core.designsystem.component.LifeCalculatorScaffold
 import com.calculator.core.domain.datetime.AgeCalculator
 import java.time.LocalDate
 import java.time.format.TextStyle
-import java.util.Locale
 
 /**
  * Age calculator: takes a date of birth and reports elapsed
@@ -76,7 +76,7 @@ fun AgeScreen(onOpenMenu: () -> Unit) {
                 )
                 LifeCalcOutputRow(
                     label = stringResource(R.string.age_weekday),
-                    value = result.weekdayOfBirth.getDisplayName(TextStyle.FULL, Locale.getDefault()),
+                    value = result.weekdayOfBirth.getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0]),
                 )
                 LifeCalcOutputRow(
                     label = stringResource(R.string.age_to_next),

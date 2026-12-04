@@ -1,6 +1,5 @@
 package com.calculator.feature.math.percent
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +39,6 @@ fun PercentScreen(onOpenMenu: () -> Unit) {
     var a by rememberSaveable { mutableStateOf("20") }
     var b by rememberSaveable { mutableStateOf("250") }
     val input = remember(mode, a, b) { percentInput(mode, a, b) }
-    val scheme = MaterialTheme.colorScheme
 
     LifeCalculatorScaffold(
         title = stringResource(R.string.percent_title),

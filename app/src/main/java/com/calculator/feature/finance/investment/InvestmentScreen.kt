@@ -1,6 +1,5 @@
 package com.calculator.feature.finance.investment
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,7 +55,6 @@ fun InvestmentScreen(onOpenMenu: () -> Unit) {
                 investmentInput(lumpSum, amount, rate, years)
             }
         }
-    val scheme = MaterialTheme.colorScheme
 
     LifeCalculatorScaffold(
         title = stringResource(R.string.investment_title),

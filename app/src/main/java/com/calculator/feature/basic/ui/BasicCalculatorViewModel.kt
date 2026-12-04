@@ -354,7 +354,7 @@ class BasicCalculatorViewModel
                 } catch (e: CancellationException) {
                     throw e
                 } catch (
-                    @Suppress("TooGenericExceptionCaught") e: Exception,
+                    @Suppress("TooGenericExceptionCaught") ignored: Exception,
                 ) {
                     // Intentionally ignored; see above.
                 }

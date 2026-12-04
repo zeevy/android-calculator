@@ -279,10 +279,10 @@ class UnitConverterViewModel
  */
 internal fun parseUnitInput(text: String): Double? {
     NumberFormatter.parseNumberInput(text)?.let { return it }
-    val parts = text.trim().split('E', 'e')
-    if (parts.size != 2) return null
-    val mantissa = NumberFormatter.parseNumberInput(parts[0]) ?: return null
-    val exponent = parts[1].removePrefix("+").toIntOrNull() ?: return null
+    val parts = text.trim().split('E', 'e').takeIf { it.size == 2 } ?: return null
+    val mantissa = NumberFormatter.parseNumberInput(parts[0])
+    val exponent = parts[1].removePrefix("+").toIntOrNull()
+    if (mantissa == null || exponent == null) return null
     return (mantissa * 10.0.pow(exponent)).takeIf { it.isFinite() }
 }
 
