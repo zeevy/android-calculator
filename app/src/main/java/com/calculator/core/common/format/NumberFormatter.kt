@@ -174,18 +174,6 @@ object NumberFormatter {
         return number.toDouble().takeIf { position.index == input.length && it.isFinite() }
     }
 
-    /**
-     * Like [parseNumberInput] for fields that take a whole count (months,
-     * days, people): returns null for a fraction such as `12.5`.
-     */
-    fun parseWholeNumberInput(
-        text: String,
-        locale: Locale = Locale.getDefault(),
-    ): Int? =
-        parseNumberInput(text, locale)
-            ?.takeIf { it == kotlin.math.floor(it) && it in Int.MIN_VALUE.toDouble()..Int.MAX_VALUE.toDouble() }
-            ?.toInt()
-
     private fun hasValidGrouping(
         input: String,
         symbols: DecimalFormatSymbols,
