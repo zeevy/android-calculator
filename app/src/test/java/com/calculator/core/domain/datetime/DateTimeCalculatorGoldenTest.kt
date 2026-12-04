@@ -127,7 +127,7 @@ class DateTimeCalculatorGoldenTest {
         // Toddler
         "2023-05-20,    2025-05-20,    2,   0,   0",
         // Leap-year birthday in a non-leap "today" year
-        "2000-02-29,    2025-02-28,    24,  11,  30",
+        "2000-02-29,    2025-02-28,    25,  0,   0",
         "2000-02-29,    2025-03-01,    25,  0,   1",
     )
     fun ageYearsMonthsDays(

@@ -18,6 +18,8 @@ import com.calculator.core.designsystem.component.LifeCalcSectionLabel
 import com.calculator.core.designsystem.component.LifeCalculatorScaffold
 import com.calculator.core.domain.datetime.AgeCalculator
 import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
 
 /**
  * Age calculator: takes a date of birth and reports elapsed
@@ -74,9 +76,7 @@ fun AgeScreen(onOpenMenu: () -> Unit) {
                 )
                 LifeCalcOutputRow(
                     label = stringResource(R.string.age_weekday),
-                    value = result.weekdayOfBirth.name
-                        .lowercase()
-                        .replaceFirstChar { it.titlecase() },
+                    value = result.weekdayOfBirth.getDisplayName(TextStyle.FULL, Locale.getDefault()),
                 )
                 LifeCalcOutputRow(
                     label = stringResource(R.string.age_to_next),
