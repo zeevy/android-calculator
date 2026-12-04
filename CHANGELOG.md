@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-04
+
+### Changed
+
+- Holding Backspace now keeps erasing, one character at a time, like most keypads. It no longer clears the expression and the tape at once. The tape has its own clear button.
+- Very large and very small results show in E notation, for example `1.26765060023E30`.
+- The keypad has a width limit, so it fits on tablets and wide windows.
+
+### Fixed
+
+- A minus sign before a bracket after `÷` or `^` gave a wrong answer: `10÷-(2+3)` is now -2.
+- `%` after `÷` or `^` applies to its own number only: `10÷5%` is now 200.
+- π and e show only correct digits, and `√2×√2` is 2.
+- `ln`, `log` and `√` work for very large values such as `ln(200!)`, and `10^-400` and `0^-1` give the right answer or error.
+- 32 °F shows 0 °C, and the fl oz and knot factors are exact.
+- Money rows round an exact half up, not to the even digit, and never show -0.00.
+- The M chip goes away when memory is back to zero.
+- `±` works after a trailing point, and `(5+` then `=` gives 10.
+- Pasted and recalled numbers follow the typing rules.
+- A launcher shortcut opens its tool when the app is already open.
+- The status bar icons follow the app's theme, not the phone's.
+- Age shows the weekday of birth in your language, and a 29 Feb birthday is handled right.
+- BMI picks the category from the shown value, and ovulation's due date follows the cycle length.
+- GST saves only a valid rate. Percentage shows small results. Bases accept `0x`, `0b` and `0o` prefixes and the full 64-bit range.
+- The floating window stays on screen after a drag or a rotation.
+- The widget shows the error when `=` fails, and the end of a long expression.
+- The precision slider no longer lags, and history is saved even when you leave right after `=`.
+- TalkBack reads the names of the stepper buttons and the field errors.
+
 ## [1.3.3] - 2026-10-24
 
 ### Changed
