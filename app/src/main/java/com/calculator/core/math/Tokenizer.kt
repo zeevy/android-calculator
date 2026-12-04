@@ -146,11 +146,20 @@ class Tokenizer {
                 else -> break
             }
         }
-        val literal = source.substring(start, end)
-        if (literal.isEmpty() || literal == ".") {
-            throw TokenizationException("Malformed number at index $start: '$literal'")
+        val mantissa = source.substring(start, end)
+        if (mantissa.isEmpty() || mantissa == ".") {
+            throw TokenizationException("Malformed number at index $start: '$mantissa'")
         }
-        return literal to (end - start)
+        // An exponent such as `E30` or `E-24`, as results are written when
+        // they are very large or very small. Upper case only: a lower-case
+        // `e` is the constant.
+        if (source.getOrNull(end) == 'E') {
+            val digitsAt = if (source.getOrNull(end + 1) == '-') end + 2 else end + 1
+            var expEnd = digitsAt
+            while (expEnd < source.length && source[expEnd].isDigit()) expEnd++
+            if (expEnd > digitsAt) end = expEnd
+        }
+        return source.substring(start, end) to (end - start)
     }
 
     /**

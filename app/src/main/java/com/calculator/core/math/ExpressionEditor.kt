@@ -97,8 +97,23 @@ object ExpressionEditor {
         return if (opens > closes) expression + ")".repeat(opens - closes) else expression
     }
 
-    /** A result as the display and the next keypress use it: `4.0` as `4`, never in E notation. */
-    fun resultText(value: BigDecimal): String = value.stripTrailingZeros().toPlainString()
+    /**
+     * A result as the display, the tape, history and the next keypress use
+     * it: `4.0` as `4`. When the plain text is longer than
+     * [MAX_PLAIN_LENGTH] and E notation is shorter, it is in E notation
+     * (`2^100` is `1.26765060023E30`, not 31 digits). Every digit is kept
+     * either way, and the engine reads both forms back.
+     */
+    fun resultText(value: BigDecimal): String {
+        val stripped = value.stripTrailingZeros()
+        val plain = stripped.toPlainString()
+        if (plain.length <= MAX_PLAIN_LENGTH) return plain
+        val scientific = stripped.toString().replace("E+", "E")
+        return if (scientific.length < plain.length) scientific else plain
+    }
+
+    /** Longest result shown in plain digits before E notation is tried. */
+    private const val MAX_PLAIN_LENGTH = 15
 
     private fun appendAfterEquals(
         expr: String,
@@ -156,8 +171,8 @@ object ExpressionEditor {
     }
 
     /** The number right before a trailing operator, for `1 + =` completion. */
-    private val PrecedingNumberRegex = Regex("(\\d+(?:\\.\\d+)?)[+\\-×÷*/^]$")
+    private val PrecedingNumberRegex = Regex("(\\d+(?:\\.\\d+)?(?:E-?\\d+)?)[+\\-×÷*/^]$")
 
     /** The trailing number of the expression, for [flipSign]. */
-    private val TrailingNumberRegex = Regex("(\\d+(?:\\.\\d+)?|\\.\\d+)$")
+    private val TrailingNumberRegex = Regex("(\\d+(?:\\.\\d+)?(?:E-?\\d+)?|\\.\\d+)$")
 }

@@ -1,6 +1,8 @@
 package com.calculator.core.math
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import java.math.BigDecimal
+import java.math.MathContext
 import org.junit.jupiter.api.Test
 
 /** Keypad input rules shared by the app, the widget and the floating calculator. */
@@ -63,5 +65,32 @@ class ExpressionEditorTest {
         val (equation, _) = ExpressionEditor.completeForEquals(type("2", "+", "3", "×", "4"))
         val result = Evaluator().evaluate(equation) as EvaluationResult.Success
         assertEquals("14", ExpressionEditor.resultText(result.value))
+    }
+
+    // Long results use E notation, and the engine reads it back (issue 120).
+    @Test
+    fun `a very large or very small result is in E notation`() {
+        val engine = Evaluator(MathContext(12))
+        val big = engine.evaluate("2^100") as EvaluationResult.Success
+        assertEquals("1.26765060023E30", ExpressionEditor.resultText(big.value))
+        val small = engine.evaluate("1÷3^50") as EvaluationResult.Success
+        assertEquals("1.3929555691E-24", ExpressionEditor.resultText(small.value))
+    }
+
+    @Test
+    fun `a result that fits stays in plain digits`() {
+        assertEquals("123456789012345", ExpressionEditor.resultText(BigDecimal("123456789012345")))
+        assertEquals("0.001", ExpressionEditor.resultText(BigDecimal("0.0010")))
+        // E notation would be longer here, so the exact digits stay.
+        assertEquals("66666666666666666666", ExpressionEditor.resultText(BigDecimal("66666666666666666666")))
+    }
+
+    @Test
+    fun `an E notation result chains and flips sign`() {
+        val chained = Evaluator().evaluate(ExpressionEditor.append("1.5E30", "×", afterEquals = true) + "2")
+        assertEquals(0, (chained as EvaluationResult.Success).value.compareTo(BigDecimal("3E30")))
+        assertEquals("-1.5E-24", ExpressionEditor.flipSign("1.5E-24"))
+        assertEquals("1.5E-24", ExpressionEditor.flipSign("-1.5E-24"))
+        assertEquals("1E5+1E5" to "+1E5", ExpressionEditor.completeForEquals("1E5+"))
     }
 }
