@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.IBinder
@@ -106,6 +107,12 @@ class FloatingCalculatorService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // Wait for the window to be laid out at the new size before clamping.
+        overlayView?.post { clampOverlayToScreen() }
+    }
+
     // ----- Overlay setup -----
 
     /** Adds the overlay window. Returns false when the system refuses it. */
@@ -176,9 +183,33 @@ class FloatingCalculatorService : Service() {
                     overlayView?.let { windowManager.updateViewLayout(it, params) }
                     true
                 }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    // Do not leave the window dragged off screen.
+                    clampOverlayToScreen()
+                    true
+                }
                 else -> false
             }
         }
+    }
+
+    /** Moves the window back inside the display, if a drag or a rotation pushed it out. */
+    private fun clampOverlayToScreen() {
+        val view = overlayView ?: return
+        val params = layoutParams ?: return
+        val screen = windowManager.currentWindowMetrics.bounds
+        val clamped =
+            clampToScreen(
+                position = OverlayPosition(params.x, params.y),
+                windowWidth = view.width,
+                windowHeight = view.height,
+                screenWidth = screen.width(),
+                screenHeight = screen.height(),
+            )
+        if (clamped.x == params.x && clamped.y == params.y) return
+        params.x = clamped.x
+        params.y = clamped.y
+        windowManager.updateViewLayout(view, params)
     }
 
     private fun wireButtons(root: View) {
