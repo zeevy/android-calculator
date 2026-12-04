@@ -152,14 +152,6 @@ class BasicCalculatorViewModel
                 is BasicCalculatorEvent.Append -> append(event.symbol)
                 BasicCalculatorEvent.Backspace -> backspace()
                 BasicCalculatorEvent.Clear -> clear()
-                BasicCalculatorEvent.ClearAll -> {
-                    // A deliberate press-and-hold on backspace means "blank
-                    // sheet", so the inline tape goes with the expression.
-                    // The persistent History sheet is untouched - that is
-                    // the durable record.
-                    tapeStore.clear()
-                    clear()
-                }
                 BasicCalculatorEvent.Equals -> commit()
                 BasicCalculatorEvent.ToggleScientific -> toggleScientific()
                 is BasicCalculatorEvent.SetScientific ->
