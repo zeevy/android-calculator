@@ -10,7 +10,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.calculator.R
-import com.calculator.core.common.format.NumberFormatter
 import com.calculator.core.common.input.InputResult
 import com.calculator.core.designsystem.component.LifeCalcCard
 import com.calculator.core.designsystem.component.LifeCalcNumberField
@@ -19,8 +18,6 @@ import com.calculator.core.designsystem.component.LifeCalcSectionLabel
 import com.calculator.core.designsystem.component.LifeCalcSegmented
 import com.calculator.core.designsystem.component.LifeCalculatorScaffold
 import com.calculator.core.designsystem.component.errorFor
-import java.util.Locale
-import kotlin.math.absoluteValue
 
 /**
  * Three classic percentage scenarios behind a single segmented control:
@@ -89,32 +86,18 @@ fun PercentScreen(onOpenMenu: () -> Unit) {
                     )
                 is InputResult.Ok -> {
                     val result = input.value
-                    val (label, formatted) =
-                        when (mode) {
-                            PercentMode.PercentOf -> stringResource(R.string.percent_result_value) to plain(result)
-                            PercentMode.WhatPercent -> stringResource(R.string.percent_result_percent) to NumberFormatter.percent(result)
-                            PercentMode.Change -> {
-                                // Lead the change value with an explicit
-                                // +/- so direction reads at a glance.
-                                val sign = if (result >= 0) "+" else "-"
-                                stringResource(R.string.percent_result_change) to
-                                    sign + NumberFormatter.percent(result.absoluteValue)
-                            }
-                        }
+                    val label =
+                        stringResource(
+                            when (mode) {
+                                PercentMode.PercentOf -> R.string.percent_result_value
+                                PercentMode.WhatPercent -> R.string.percent_result_percent
+                                PercentMode.Change -> R.string.percent_result_change
+                            },
+                        )
+                    val formatted = percentResultText(mode, result)
                     LifeCalcOutputRow(label = label, value = formatted, accent = true)
                 }
             }
         }
     }
 }
-
-// Plain-number formatter for the result: trims trailing .0 on whole
-// numbers, otherwise keeps two decimal places. Money formatting would
-// be wrong here - percentages and free-form values aren't currency.
-private fun plain(value: Double): String =
-    NumberFormatter.format(
-        value = value,
-        locale = Locale.getDefault(),
-        minFractionDigits = 0,
-        maxFractionDigits = 2,
-    )
