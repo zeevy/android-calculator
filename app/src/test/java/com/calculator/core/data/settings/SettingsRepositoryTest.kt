@@ -1,11 +1,19 @@
 package com.calculator.core.data.settings
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import com.calculator.core.data.di.DataModule
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -109,6 +117,50 @@ class SettingsRepositoryTest {
                 assertEquals(UserSettings.PRECISION_RANGE.last, awaitItem().precision)
                 cancelAndIgnoreRemainingEvents()
             }
+        }
+
+    @Test
+    fun storedPrecisionOutsideTheRangeIsClampedOnRead() =
+        runTest {
+            val store = newDataStore()
+            val repo = DataStoreSettingsRepository(store)
+            store.edit { it[intPreferencesKey("precision")] = 99 }
+            assertEquals(UserSettings.PRECISION_RANGE.last, repo.settings.first().precision)
+            store.edit { it[intPreferencesKey("precision")] = 2 }
+            assertEquals(UserSettings.PRECISION_RANGE.first, repo.settings.first().precision)
+        }
+
+    @Test
+    fun removeCrashOptInMigrationDropsOnlyThatKey() =
+        runTest {
+            val crashOptIn = booleanPreferencesKey("crashOptIn")
+            val precision = intPreferencesKey("precision")
+            val old = preferencesOf(crashOptIn to true, precision to 9)
+
+            assertTrue(RemoveCrashOptInMigration.shouldMigrate(old))
+            val migrated = RemoveCrashOptInMigration.migrate(old)
+
+            assertFalse(crashOptIn in migrated)
+            assertEquals(9, migrated[precision])
+            assertFalse(RemoveCrashOptInMigration.shouldMigrate(migrated))
+        }
+
+    @Test
+    fun migrationRunsWhenTheStoreIsOpened() =
+        runTest {
+            val crashOptIn = booleanPreferencesKey("crashOptIn")
+            // The first store is closed (its scope cancelled) before the file is reopened.
+            val oldStoreScope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher(testScheduler))
+            PreferenceDataStoreFactory
+                .create(scope = oldStoreScope) { testFile }
+                .edit { it[crashOptIn] = true }
+            oldStoreScope.cancel()
+            val reopened =
+                PreferenceDataStoreFactory.create(
+                    scope = backgroundScope,
+                    migrations = listOf(RemoveCrashOptInMigration),
+                ) { testFile }
+            assertFalse(crashOptIn in reopened.data.first())
         }
 
     private fun newDataStore() =

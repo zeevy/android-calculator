@@ -74,7 +74,9 @@ class DataStoreSettingsRepository
                         dynamicColor = prefs[Keys.DynamicColor] ?: true,
                         haptics = prefs[Keys.Haptics] ?: true,
                         sound = prefs[Keys.Sound] ?: true,
-                        precision = prefs[Keys.Precision] ?: UserSettings.DEFAULT_PRECISION,
+                        precision =
+                            (prefs[Keys.Precision] ?: UserSettings.DEFAULT_PRECISION)
+                                .coerceIn(UserSettings.PRECISION_RANGE),
                         lastUnitCategory = prefs[Keys.LastUnitCategory],
                         gstIntraState = prefs[Keys.GstIntraState] ?: true,
                         gstRate = prefs[Keys.GstRate] ?: "18",
