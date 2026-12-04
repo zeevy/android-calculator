@@ -545,6 +545,5 @@
     <string name="basic_key_sqrt">Square root</string>
     <string name="basic_key_log">Log base 10</string>
     <string name="basic_key_ln">Natural log</string>
-    <string name="basic_key_clear_all">Clear all</string>
     <string name="floating_close">Close floating calculator</string>
 </resources>

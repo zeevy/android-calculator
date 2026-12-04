@@ -1,10 +1,8 @@
 package com.calculator.feature.basic.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -18,6 +16,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,7 +38,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -70,9 +68,8 @@ internal fun Keypad(
     onEvent: (BasicCalculatorEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // The standalone Clear (C) key is gone. Long-pressing the backspace
-    // key clears the whole expression - same gesture as a physical
-    // calculator's "Clear" press-and-hold on the C/CE key.
+    // There is no standalone Clear (C) key. Holding backspace repeats the
+    // erase until the expression is empty.
     //
     // Memory keys and operators are interleaved across the top two
     // compact rows. The original layout grouped all memory keys
@@ -146,14 +143,39 @@ internal fun Keypad(
     // Columns 4 of rows 2-5 (÷ × - + =) form the single orange operator
     // column down the right edge.
     val configuration = LocalConfiguration.current
-    val minKeyHeight = minKeyHeightDp(configuration.screenWidthDp, configuration.screenHeightDp, scientific).dp
+    val minKeyHeight = minKeyHeightDp(
+        minOf(configuration.screenWidthDp, KEYPAD_MAX_WIDTH_DP.toInt()),
+        configuration.screenHeightDp,
+        scientific,
+    ).dp
+    // The key height comes from the key width, so on a wide window the
+    // keypad is capped and centred. Otherwise it grows taller than the screen.
     CompositionLocalProvider(LocalMinKeyHeight provides minKeyHeight) {
-        Column(
-            modifier = modifier,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (scientific) {
-                scientificRows.forEach { spec ->
+        Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
+            Column(
+                modifier = Modifier.fillMaxWidth().widthIn(max = KEYPAD_MAX_WIDTH_DP.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (scientific) {
+                    scientificRows.forEach { spec ->
+                        KeypadRow(
+                            row = spec.keys,
+                            aspectRatio =
+                                if (spec.compact) BUTTON_ASPECT_RATIO_COMPACT else BUTTON_ASPECT_RATIO,
+                            compact = spec.compact,
+                            modifier = Modifier.fillMaxWidth(),
+                            onEvent = onEvent,
+                        )
+                    }
+                }
+                KeypadRow(
+                    row = memoryRow.keys,
+                    aspectRatio = BUTTON_ASPECT_RATIO_COMPACT,
+                    compact = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    onEvent = onEvent,
+                )
+                aboveTallPlusRows.forEach { spec ->
                     KeypadRow(
                         row = spec.keys,
                         aspectRatio =
@@ -163,32 +185,15 @@ internal fun Keypad(
                         onEvent = onEvent,
                     )
                 }
-            }
-            KeypadRow(
-                row = memoryRow.keys,
-                aspectRatio = BUTTON_ASPECT_RATIO_COMPACT,
-                compact = true,
-                modifier = Modifier.fillMaxWidth(),
-                onEvent = onEvent,
-            )
-            aboveTallPlusRows.forEach { spec ->
+                TallPlusBlock(onEvent = onEvent)
                 KeypadRow(
-                    row = spec.keys,
-                    aspectRatio =
-                        if (spec.compact) BUTTON_ASPECT_RATIO_COMPACT else BUTTON_ASPECT_RATIO,
-                    compact = spec.compact,
+                    row = belowTallPlusRow.keys,
+                    aspectRatio = BUTTON_ASPECT_RATIO,
+                    compact = false,
                     modifier = Modifier.fillMaxWidth(),
                     onEvent = onEvent,
                 )
             }
-            TallPlusBlock(onEvent = onEvent)
-            KeypadRow(
-                row = belowTallPlusRow.keys,
-                aspectRatio = BUTTON_ASPECT_RATIO,
-                compact = false,
-                modifier = Modifier.fillMaxWidth(),
-                onEvent = onEvent,
-            )
         }
     }
 }
@@ -380,7 +385,6 @@ internal sealed interface Key {
 // dispatcher class to split this purely for the linter would only obscure
 // the table-style mapping from key to event.
 @Suppress("CyclomaticComplexMethod")
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun KeyButton(
     key: Key,
@@ -426,23 +430,12 @@ private fun KeyButton(
         rawClick()
     }
 
-    // Long-press wiring. Only Backspace defines a long-press action - it
-    // clears the whole expression plus the inline tape, in place of the
-    // standalone C key.
-    val longClick: (() -> Unit)? =
-        when (key) {
-            Key.Backspace -> {
-                { onEvent(BasicCalculatorEvent.ClearAll) }
-            }
-            else -> null
-        }
-
     // Keys that auto-repeat while held: digits, dot, parens, arithmetic
-    // operators. Backspace deliberately does not repeat (its long-press
-    // is bound to Clear) and equals / memory / function keys are
-    // one-shot actions where a repeat doesn't make sense.
+    // operators and backspace (holding it erases one character at a time).
+    // Equals, memory and function keys are one-shot actions where a repeat
+    // does not make sense.
     val repeatOnHold = when (key) {
-        is Key.Symbol -> true
+        is Key.Symbol, Key.Backspace -> true
         Key.LeftParen, Key.RightParen -> true
         else -> false
     }
@@ -508,11 +501,9 @@ private fun KeyButton(
         }
     val labelWeight = if (category == KeyCategory.Equals) FontWeight.Bold else FontWeight.Medium
 
-    // Three click modes:
-    //   - repeatOnHold (digits, dot, parens, operators): immediate first
+    // Two click modes:
+    //   - repeatOnHold (digits, dot, parens, operators, backspace): immediate first
     //     fire on press, then auto-repeat after 400ms while still held.
-    //   - longClick != null (backspace): tap to delete, long-press to
-    //     clear the whole expression.
     //   - everything else (equals, functions, memory): plain click.
     //
     // Box rather than Material Button because Button exposes neither
@@ -522,15 +513,12 @@ private fun KeyButton(
     val clickModifier =
         when {
             repeatOnHold -> Modifier.repeatingClickable(onClick = click)
-            longClick != null ->
-                Modifier.combinedClickable(onClick = click, onLongClick = longClick)
             else -> Modifier.clickable(onClick = click)
         }
     // TalkBack, Switch Access and Voice Access see each key as a button
     // with a spoken name, and can press it even though the repeating keys
     // only read raw pointer input.
     val description = key.descriptionRes()?.let { stringResource(it) } ?: key.label
-    val clearAllLabel = stringResource(R.string.basic_key_clear_all)
     Box(
         modifier =
             modifier
@@ -543,12 +531,6 @@ private fun KeyButton(
                     onClick {
                         click()
                         true
-                    }
-                    if (longClick != null) {
-                        onLongClick(label = clearAllLabel) {
-                            longClick()
-                            true
-                        }
                     }
                 }.then(clickModifier),
         contentAlignment = Alignment.Center,
@@ -709,6 +691,9 @@ private const val KEY_GREY_FRACTION_MODIFIER = 0.65f
 // shape physical desk calculators use. Tweaking this is the single
 // knob for "make keys taller / shorter" without touching layout code.
 internal const val BUTTON_ASPECT_RATIO = 1.6f
+
+/** Widest the keypad grows on a tablet or wide window, in dp. */
+private const val KEYPAD_MAX_WIDTH_DP = 480f
 
 // Wider aspect ratio for scientific-function and memory rows: same
 // width, smaller height, so those rows are visibly less prominent

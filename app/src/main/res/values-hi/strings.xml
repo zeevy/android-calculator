@@ -521,6 +521,5 @@
     <string name="basic_key_sqrt">वर्गमूल</string>
     <string name="basic_key_log">लॉग आधार 10</string>
     <string name="basic_key_ln">प्राकृतिक लॉग</string>
-    <string name="basic_key_clear_all">सब साफ़ करें</string>
     <string name="floating_close">फ़्लोटिंग कैलकुलेटर बंद करें</string>
 </resources>

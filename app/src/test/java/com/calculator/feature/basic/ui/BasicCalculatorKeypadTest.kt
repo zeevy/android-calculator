@@ -131,8 +131,8 @@ class BasicCalculatorKeypadTest {
         val isButton = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
 
         composeRule.onNode(hasContentDescription("Plus") and isButton).performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.onNode(hasContentDescription("Backspace") and isButton).performSemanticsAction(SemanticsActions.OnLongClick)
+        composeRule.onNode(hasContentDescription("Backspace") and isButton).performSemanticsAction(SemanticsActions.OnClick)
 
-        assertEquals(listOf(BasicCalculatorEvent.Append("+"), BasicCalculatorEvent.ClearAll), events)
+        assertEquals(listOf(BasicCalculatorEvent.Append("+"), BasicCalculatorEvent.Backspace), events)
     }
 }
