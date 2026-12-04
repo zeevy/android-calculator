@@ -24,26 +24,37 @@ import javax.inject.Singleton
  * coalesce via DataStore's own write queue.
  */
 interface SettingsRepository {
+    /** Every saved setting, emitted again on each change. Missing values read as their defaults. */
     val settings: Flow<UserSettings>
 
+    /** Saves the light, dark or system theme choice. */
     suspend fun setTheme(theme: UserSettings.ThemeOption)
 
+    /** Turns Material You dynamic colour on or off. */
     suspend fun setDynamicColor(enabled: Boolean)
 
+    /** Turns key vibration on or off. */
     suspend fun setHaptics(enabled: Boolean)
 
+    /** Turns key sounds on or off. */
     suspend fun setSound(enabled: Boolean)
 
+    /** Saves the number of decimal places. The value is clamped to [UserSettings.PRECISION_RANGE]. */
     suspend fun setPrecision(precision: Int)
 
+    /** Remembers the unit category the converter was last used with. */
     suspend fun setLastUnitCategory(category: String)
 
+    /** Remembers whether the GST tool is set to intra-state (CGST plus SGST) or inter-state (IGST). */
     suspend fun setGstIntraState(intra: Boolean)
 
+    /** Remembers the last GST rate, as the text the user picked or typed. */
     suspend fun setGstRate(rate: String)
 
+    /** Remembers whether the BMI tool takes height in feet and inches instead of centimetres. */
     suspend fun setBmiHeightImperial(imperial: Boolean)
 
+    /** Remembers whether the BMI tool takes weight in pounds instead of kilograms. */
     suspend fun setBmiWeightImperial(imperial: Boolean)
 
     /** Saves the timezone converter's zone pair in one write, so it is never half saved. */
@@ -53,6 +64,11 @@ interface SettingsRepository {
     )
 }
 
+/**
+ * [SettingsRepository] backed by the `user_settings` DataStore file.
+ * Read errors fall back to the defaults and write errors are logged,
+ * so a storage problem never crashes the caller.
+ */
 @Singleton
 class DataStoreSettingsRepository
     @Inject

@@ -6,7 +6,7 @@
 # Tune one of three things and nothing else:
 #   1. Project-specific complexity / length thresholds.
 #   2. Rules that are too noisy for an open-source Kotlin codebase.
-#   3. The formatting ruleset (delegated to ktlint via detekt-formatting).
+#   3. The formatting ruleset, which stays off (ktlint does formatting).
 
 build:
   maxIssues: 0
@@ -60,6 +60,15 @@ empty-blocks:
     active: true
     ignoreOverridden: true
 
+comments:
+  active: true
+  # CLAUDE.md asks for KDoc on every public class, object and interface.
+  # Companion objects are skipped: they only hold constants and helpers
+  # that the class KDoc already covers.
+  UndocumentedPublicClass:
+    active: true
+    searchInInnerObject: false
+
 style:
   active: true
   # Compose `@Preview` functions are intentionally private and never
@@ -104,8 +113,5 @@ naming:
     active: true
     excludes: ['**/navigation/**']
 
-## ktlint formatting rules are already enforced by the ktlint Gradle plugin
-## with a newer ktlint than detekt-formatting bundles, so they would
-## disagree on edge cases. Run one or the other, not both.
-formatting:
-  active: false
+## There is no detekt-formatting ruleset: ktlint formatting rules are
+## enforced by the ktlint Gradle plugin, so the two would not disagree.

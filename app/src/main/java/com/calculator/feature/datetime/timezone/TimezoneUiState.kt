@@ -31,16 +31,22 @@ data class TimezoneUiState(
 
     /** Active modal sub-picker, if any. */
     sealed interface Picker {
+        /** The picker for the from time zone. */
         data object FromZone : Picker
 
+        /** The picker for the to time zone. */
         data object ToZone : Picker
 
+        /** The date picker for the from side. */
         data object FromDate : Picker
 
+        /** The time picker for the from side. */
         data object FromTime : Picker
 
+        /** The date picker for the to side. */
         data object ToDate : Picker
 
+        /** The time picker for the to side. */
         data object ToTime : Picker
     }
 }

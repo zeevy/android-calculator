@@ -133,7 +133,10 @@ android {
     // The Room migration test reads the exported schemas as assets.
     // Robolectric only sees the merged assets of the variant under test
     // (not the `test` source set), so they go into debug builds only.
-    sourceSets.getByName("debug").assets.directories.add("$projectDir/schemas")
+    sourceSets
+        .getByName("debug")
+        .assets.directories
+        .add("$projectDir/schemas")
 }
 
 // Exported Room schemas are committed, so every schema change shows up in

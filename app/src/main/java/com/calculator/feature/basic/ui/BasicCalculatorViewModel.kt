@@ -49,7 +49,11 @@ import javax.inject.Inject
  * Input rules (operator collapse, decimals, leading zero, sign flip,
  * `=` completion) live in [ExpressionEditor], shared with the widget and
  * the floating calculator. On top of them this ViewModel adds:
- *  - Pressing `=` repeatedly re-applies the last `op + operand`.
+ *  - Pressing `=` again re-applies the last `op + operand` (`1+5=` shows 6,
+ *    then `=` `=` shows 11 and 16). Each replay adds a line to the session
+ *    tape but not to the durable history.
+ *  - `=` on a bare number, or on a result that equals its own text,
+ *    records nothing in either place.
  *  - Memory keys M+, M-, MR, MC operate on a single stored value.
  *
  * Process-death survival: expression, error, repeat token, scientific

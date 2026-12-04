@@ -19,6 +19,7 @@ interface UnitConverterRepository {
     suspend fun record(category: UnitCategory, fromSymbol: String, toSymbol: String)
 }
 
+/** [UnitConverterRepository] backed by the recent unit pair table in Room. */
 @Singleton
 class RoomUnitConverterRepository
     @Inject

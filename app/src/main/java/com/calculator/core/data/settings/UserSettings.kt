@@ -46,6 +46,7 @@ data class UserSettings(
     val lastTzFromZone: String? = null,
     val lastTzToZone: String? = null,
 ) {
+    /** Light, dark, or follow the system setting. */
     enum class ThemeOption { System, Light, Dark }
 
     companion object {

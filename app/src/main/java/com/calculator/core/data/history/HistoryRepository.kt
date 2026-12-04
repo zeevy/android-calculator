@@ -32,6 +32,10 @@ interface HistoryRepository {
     suspend fun clearAll()
 }
 
+/**
+ * [HistoryRepository] backed by the Room `history` table. It keeps only
+ * the newest rows and stamps each new row with the time from its clock.
+ */
 @Singleton
 class RoomHistoryRepository
     @Inject
