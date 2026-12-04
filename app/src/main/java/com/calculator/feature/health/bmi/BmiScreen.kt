@@ -5,7 +5,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,12 +50,12 @@ fun BmiScreen(
     // Imperial silently interpreted the 93 as pounds and reported
     // "Underweight" (BMI 12 instead of 27).
     val userSettings by viewModel.settings.collectAsStateWithLifecycle()
-    var heightUnitIdx by rememberSaveable(userSettings.bmiHeightImperial) {
-        mutableIntStateOf(if (userSettings.bmiHeightImperial) 1 else 0)
-    }
-    var weightUnitIdx by rememberSaveable(userSettings.bmiWeightImperial) {
-        mutableIntStateOf(if (userSettings.bmiWeightImperial) 1 else 0)
-    }
+    // Null until the user taps a toggle, so the saved value is only the
+    // first value and later saves do not reset the choice.
+    var heightUnitChoice by rememberSaveable { mutableStateOf<Int?>(null) }
+    var weightUnitChoice by rememberSaveable { mutableStateOf<Int?>(null) }
+    val heightUnitIdx = heightUnitChoice ?: if (userSettings.bmiHeightImperial) 1 else 0
+    val weightUnitIdx = weightUnitChoice ?: if (userSettings.bmiWeightImperial) 1 else 0
     // Both unit systems' fields are kept in state simultaneously so
     // toggling units preserves what was last typed in the other unit.
     // Saveable, so typed values survive the app being killed in the
@@ -92,7 +91,7 @@ fun BmiScreen(
                 ),
                 selectedIndex = heightUnitIdx,
                 onSelect = {
-                    heightUnitIdx = it
+                    heightUnitChoice = it
                     viewModel.setHeightImperial(it == 1)
                 },
             )
@@ -130,7 +129,7 @@ fun BmiScreen(
                 ),
                 selectedIndex = weightUnitIdx,
                 onSelect = {
-                    weightUnitIdx = it
+                    weightUnitChoice = it
                     viewModel.setWeightImperial(it == 1)
                 },
             )
