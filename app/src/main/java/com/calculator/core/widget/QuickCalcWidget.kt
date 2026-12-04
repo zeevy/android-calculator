@@ -39,14 +39,11 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import com.calculator.core.data.di.SettingsEntryPoint
-import com.calculator.core.math.AngleMode
-import com.calculator.core.math.EvaluationResult
-import com.calculator.core.math.Evaluator
+import com.calculator.core.math.EqualsOutcome
 import com.calculator.core.math.ExpressionEditor
+import com.calculator.core.math.evaluateEquals
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.first
-import java.math.MathContext
-import java.math.RoundingMode
 
 /**
  * A pocket-calculator-shaped home-screen widget.
@@ -57,7 +54,7 @@ import java.math.RoundingMode
  * [WidgetKeyAction], which mutates the expression and triggers a
  * recomposition.
  *
- * The widget runs the same [Evaluator] the main app uses (no special
+ * The widget runs the same evaluator the main app uses (no special
  * widget-only math path) - pressing `=` evaluates the expression and
  * replaces it with the canonical result.
  */
@@ -199,7 +196,7 @@ private fun KeyBox(key: WKey, modifier: GlanceModifier) {
 
 /**
  * Handles a single widget key press with the app's own input rules
- * ([ExpressionEditor]) and [Evaluator], at the precision chosen in
+ * ([ExpressionEditor]) and [evaluateEquals], at the precision chosen in
  * Settings, so widget math behaves exactly like the in-app calculator.
  */
 class WidgetKeyAction : ActionCallback {
@@ -248,13 +245,10 @@ class WidgetKeyAction : ActionCallback {
         precision: Int,
     ): String? {
         if (expression.isBlank()) return null
-        val (toEvaluate, _) = ExpressionEditor.completeForEquals(expression)
         // Radian mode is fixed because the widget has no scientific keys.
-        val evaluator =
-            Evaluator(mathContext = MathContext(precision, RoundingMode.HALF_EVEN), angleMode = AngleMode.Radian)
-        return when (val result = evaluator.evaluate(toEvaluate)) {
-            is EvaluationResult.Success -> ExpressionEditor.resultText(result.value)
-            is EvaluationResult.Error -> null
+        return when (val outcome = evaluateEquals(expression, pendingRepeat = null, precision = precision)) {
+            is EqualsOutcome.Success -> outcome.resultText
+            is EqualsOutcome.Failure -> null
         }
     }
 

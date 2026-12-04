@@ -26,15 +26,13 @@ import com.calculator.R
 import com.calculator.core.common.format.messageRes
 import com.calculator.core.data.di.SettingsEntryPoint
 import com.calculator.core.data.settings.UserSettings
-import com.calculator.core.math.EvaluationResult
-import com.calculator.core.math.Evaluator
+import com.calculator.core.math.EqualsOutcome
 import com.calculator.core.math.ExpressionEditor
+import com.calculator.core.math.evaluateEquals
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import java.math.MathContext
-import java.math.RoundingMode
 
 /**
  * Hosts the floating calculator overlay.
@@ -43,7 +41,7 @@ import java.math.RoundingMode
  * exists only so the system keeps the window alive once the user
  * leaves the app. A drag handler on the header rewrites the
  * `WindowManager.LayoutParams.x`/`y`. The keypad builds an expression
- * with the shared [ExpressionEditor] and evaluates it with [Evaluator],
+ * with the shared [ExpressionEditor] and evaluates it with [evaluateEquals],
  * so it follows the same rules (operator precedence included) as the
  * app; only the window is View-based, because Compose needs more setup
  * outside an Activity.
@@ -229,14 +227,12 @@ class FloatingCalculatorService : Service() {
 
     private fun onEquals() {
         if (expression.isBlank()) return
-        val (toEvaluate, _) = ExpressionEditor.completeForEquals(expression)
-        val evaluator = Evaluator(mathContext = MathContext(precision, RoundingMode.HALF_EVEN))
-        when (val result = evaluator.evaluate(toEvaluate)) {
-            is EvaluationResult.Success -> {
-                expression = ExpressionEditor.resultText(result.value)
+        when (val outcome = evaluateEquals(expression, pendingRepeat = null, precision = precision)) {
+            is EqualsOutcome.Success -> {
+                expression = outcome.resultText
                 afterEquals = true
             }
-            is EvaluationResult.Error -> errorText = getString(result.messageRes())
+            is EqualsOutcome.Failure -> errorText = getString(outcome.error.messageRes())
         }
         renderDisplay()
     }

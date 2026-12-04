@@ -11,9 +11,11 @@ import com.calculator.core.data.settings.UserSettings
 import com.calculator.core.data.tape.TapeEntry
 import com.calculator.core.data.tape.TapeStore
 import com.calculator.core.math.AngleMode
+import com.calculator.core.math.EqualsOutcome
 import com.calculator.core.math.EvaluationResult
 import com.calculator.core.math.Evaluator
 import com.calculator.core.math.ExpressionEditor
+import com.calculator.core.math.evaluateEquals
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -236,11 +238,13 @@ class BasicCalculatorViewModel
                 record = null
                 if (current.expression.isBlank()) return@update current
 
-                val (toEvaluate, repeatToken) = buildEquationToEvaluate(current)
+                val outcome = evaluateEquals(current.expression, current.pendingRepeat, precision.value, current.angleMode)
+                val toEvaluate = outcome.equation
 
-                when (val result = evaluatorFor(current.angleMode).evaluate(toEvaluate)) {
-                    is EvaluationResult.Success -> {
-                        val canonicalResult = ExpressionEditor.resultText(result.value)
+                when (outcome) {
+                    is EqualsOutcome.Success -> {
+                        val canonicalResult = outcome.resultText
+                        val repeatToken = outcome.repeatToken
                         // An identity commit computed nothing, so it earns no
                         // line in either sink. This is what `=` does on a bare
                         // number: `5+6 =` leaves `11` on the display, and every
@@ -285,11 +289,11 @@ class BasicCalculatorViewModel
                             ).also(::persist)
                     }
 
-                    is EvaluationResult.Error ->
+                    is EqualsOutcome.Failure ->
                         current
                             .copy(
                                 liveResult = null,
-                                errorMessage = result.messageRes(),
+                                errorMessage = outcome.error.messageRes(),
                                 pendingRepeat = null,
                                 // Failed equations don't get an history line - the
                                 // expression that's still on screen IS the input,
@@ -452,23 +456,6 @@ class BasicCalculatorViewModel
                         lastValidPreview = holdPreview(flipped, newPreview, current.lastValidPreview),
                     ).also(::persist)
             }
-
-        /**
-         * Resolve the canonical equation string to evaluate on `=`.
-         *
-         * Returns `(expressionToEvaluate, repeatTokenForNextEquals)`. The
-         * repeat token is the trailing `op+operand` to be re-applied when
-         * the user keeps hitting `=`.
-         */
-        private fun buildEquationToEvaluate(current: BasicCalculatorUiState): Pair<String, String?> {
-            // Replay path: previous `=` set a repeat token, and the user
-            // pressed `=` again with the result still on the display.
-            current.pendingRepeat?.let { repeat ->
-                return (current.expression + repeat) to repeat
-            }
-
-            return ExpressionEditor.completeForEquals(current.expression)
-        }
 
         /**
          * Compute a non-binding preview result.
