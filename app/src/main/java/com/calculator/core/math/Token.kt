@@ -11,9 +11,16 @@ import java.math.BigDecimal
  * any other unary minus becomes [Negate].
  */
 sealed interface Token {
-    /** A decimal literal. */
+    /**
+     * A decimal literal.
+     *
+     * @property exact false for a constant such as π or e, which only holds
+     *   the first digits of the real value. A result built from it is
+     *   rounded to the evaluator's precision.
+     */
     data class Number(
         val value: BigDecimal,
+        val exact: Boolean = true,
     ) : Token
 
     /** Binary operator. See [Operator.symbol] for the supported set. */

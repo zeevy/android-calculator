@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import java.math.BigDecimal
+import java.math.MathContext
 
 /**
  * Unit tests for [Evaluator].
@@ -299,5 +300,46 @@ class EvaluatorTest {
         val result = evaluator.evaluate("(2+3)%")
         assertInstanceOf(EvaluationResult.Success::class.java, result)
         assertEquals(0, (result as EvaluationResult.Success).value.compareTo(BigDecimal("0.05")))
+    }
+
+    // ----- Constants and rounding (issue 113) -----
+
+    private val twelveDigits = Evaluator(MathContext(12))
+
+    private fun plain(
+        engine: Evaluator,
+        expression: String,
+    ): String = (engine.evaluate(expression) as EvaluationResult.Success).value.toPlainString()
+
+    @ParameterizedTest(name = "{0} = {1}")
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "π|3.14159265359",
+            "e|2.71828182846",
+            "π×2|6.28318530718",
+            "π+1|4.14159265359",
+            "-π|-3.14159265359",
+        ],
+    )
+    fun constantsAreRoundedToThePrecision(
+        expression: String,
+        expected: String,
+    ) {
+        assertEquals(expected, plain(twelveDigits, expression))
+    }
+
+    @Test
+    fun piHasItsRealDigitsAtSixteen() {
+        assertEquals("3.141592653589793", plain(Evaluator(MathContext(16)), "π"))
+    }
+
+    @Test
+    fun exactSumsKeepEveryDigit() {
+        assertEquals(
+            "66666666666666666666",
+            plain(twelveDigits, "33333333333333333333+33333333333333333333"),
+        )
+        assertEquals("12345678901234.5", plain(twelveDigits, "24691357802469÷2"))
     }
 }

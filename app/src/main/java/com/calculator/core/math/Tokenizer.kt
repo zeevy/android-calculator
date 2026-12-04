@@ -41,7 +41,7 @@ class Tokenizer {
                 }
 
                 c == 'π' || c == 'Π' -> {
-                    tokens += Token.Number(BigDecimal(Math.PI))
+                    tokens += Token.Number(PI, exact = false)
                     index++
                 }
 
@@ -49,8 +49,8 @@ class Tokenizer {
                     val (keyword, consumed) = readIdentifier(expression, index)
                     tokens +=
                         when {
-                            keyword == "e" -> Token.Number(BigDecimal(Math.E))
-                            keyword == "pi" -> Token.Number(BigDecimal(Math.PI))
+                            keyword == "e" -> Token.Number(E, exact = false)
+                            keyword == "pi" -> Token.Number(PI, exact = false)
                             else ->
                                 FunctionId.fromKeyword(keyword)?.let(Token::Function)
                                     ?: throw TokenizationException(
@@ -189,6 +189,11 @@ class Tokenizer {
         return source.substring(start, end).lowercase() to (end - start)
     }
 }
+
+// 35 correct digits, more than any precision setting. BigDecimal(Math.PI)
+// would carry the binary Double, which is wrong after the 16th digit.
+private val PI = BigDecimal("3.14159265358979323846264338327950288")
+private val E = BigDecimal("2.71828182845904523536028747135266250")
 
 /** Thrown when the input cannot be tokenized. */
 class TokenizationException(

@@ -188,24 +188,25 @@ class Evaluator(
         val stack = ArrayDeque<Operand>()
         for (token in rpn) {
             when (token) {
-                is Token.Number -> stack.push(Operand(token.value))
+                is Token.Number -> stack.push(Operand(token.value, exact = token.exact))
                 is Token.Op -> {
                     check(stack.size >= 2) { "operator '${token.operator.symbol}' missing operands" }
                     val right = stack.pop()
                     val left = stack.pop()
-                    stack.push(Operand(apply(token.operator, left.value, rightValue(token.operator, left, right))))
+                    stack.push(apply(token.operator, left, right))
                 }
                 is Token.Function -> {
                     check(stack.isNotEmpty()) { "function '${token.func.keyword}' missing argument" }
-                    stack.push(Operand(applyFunction(token.func, stack.pop().value)))
+                    stack.push(Operand(applyFunction(token.func, stack.pop().value), exact = false))
                 }
                 Token.Factorial -> {
                     check(stack.isNotEmpty()) { "'!' missing operand" }
-                    stack.push(Operand(factorial(stack.pop().value)))
+                    stack.push(Operand(factorial(stack.pop().value), exact = false))
                 }
                 Token.Percent -> {
                     check(stack.isNotEmpty()) { "'%' missing operand" }
-                    stack.push(Operand(stack.pop().value.movePointLeft(2), fromPercent = true))
+                    val operand = stack.pop()
+                    stack.push(operand.copy(value = operand.value.movePointLeft(2), fromPercent = true))
                 }
                 Token.Negate -> {
                     check(stack.isNotEmpty()) { "'-' missing operand" }
@@ -217,7 +218,29 @@ class Evaluator(
             }
         }
         check(stack.size == 1) { "expression did not reduce to a single value" }
-        return stack.pop().value
+        val result = stack.pop()
+        // An exact result keeps every digit (see [apply]). One built from a
+        // constant, a function, a power or a rounded quotient only has
+        // [mathContext] good digits, so the tail is cut here.
+        return if (result.exact) result.value else result.value.round(mathContext)
+    }
+
+    /** Apply a binary [op], carrying the percent and exactness rules. */
+    private fun apply(
+        op: Operator,
+        left: Operand,
+        right: Operand,
+    ): Operand {
+        val value = apply(op, left.value, rightValue(op, left, right))
+        val exact =
+            left.exact &&
+                right.exact &&
+                when (op) {
+                    Operator.Add, Operator.Subtract, Operator.Multiply -> true
+                    Operator.Divide -> value.multiply(right.value).compareTo(left.value) == 0
+                    Operator.Power -> false
+                }
+        return Operand(value, exact = exact)
     }
 
     /**
@@ -265,7 +288,13 @@ class Evaluator(
                 // "Division undefined" for `0/0`. A typed exception covers
                 // both without matching exception messages.
                 if (right.signum() == 0) throw DivisionByZeroException()
-                left.divide(right, mathContext)
+                // A quotient that terminates is kept whole, like + - ×.
+                // Only a repeating one (1÷3) is cut to [mathContext].
+                try {
+                    left.divide(right)
+                } catch (_: ArithmeticException) {
+                    left.divide(right, mathContext)
+                }
             }
             Operator.Power -> powerOf(left, right)
         }
@@ -394,10 +423,12 @@ class Evaluator(
  *
  * @property fromPercent true when the value came straight from a postfix `%`,
  *   so `+` and `-` can read it as a share of their left side.
+ * @property exact false once the value holds rounded digits.
  */
 private data class Operand(
     val value: BigDecimal,
     val fromPercent: Boolean = false,
+    val exact: Boolean = true,
 )
 
 /** Signals an out-of-domain argument (e.g. `log(-1)`), with the broken rule. */
