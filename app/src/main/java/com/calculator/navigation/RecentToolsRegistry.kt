@@ -6,7 +6,6 @@ import android.util.Log
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
-import com.calculator.MainActivity
 import com.calculator.R
 import com.calculator.feature.floating.FloatingShortcutActivity
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +37,10 @@ internal object RecentToolsRegistry {
     private const val FLOAT_SHORTCUT_ID = "floating_calculator"
     private const val TAG = "RecentTools"
 
+    // Named by string so this package does not import the root package, which
+    // imports this one. A test checks that the class exists.
+    internal const val MAIN_ACTIVITY_CLASS = "com.calculator.MainActivity"
+
     // Preferences and ShortcutManager do disk and binder work, so it runs
     // off the main thread, one call at a time so two quick visits cannot
     // overwrite each other's list. Lives as long as the process, like the
@@ -63,16 +66,43 @@ internal object RecentToolsRegistry {
         id: String,
     ) {
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val current = readRecents(prefs)
-        // Move-to-front: deduped, capped at MAX_RECENTS.
-        val updated = (listOf(id) + current.filter { it != id }).take(MAX_RECENTS)
-        if (updated == current) {
+        val saved = readSaved(prefs)
+        val updated = recordedList(saved, id, ::isOfferedHere)
+        if (updated == saved) {
             // The user re-tapped the most-recent tool - nothing to push.
             return
         }
         prefs.edit().putString(KEY_LIST, updated.joinToString(",")).apply()
-        syncShortcuts(app, updated)
+        syncShortcuts(app, visibleRecents(updated, ::isOfferedHere))
     }
+
+    /**
+     * The saved list after the user opens [id]: [id] moves to the front,
+     * private tools are dropped, and at most [MAX_RECENTS] tools that
+     * [isOffered] says are shown here are kept. Tools hidden on this
+     * device stay in the list, behind the shown ones, so they come back
+     * with the device's region.
+     */
+    internal fun recordedList(
+        saved: List<String>,
+        id: String,
+        isOffered: (String) -> Boolean,
+    ): List<String> {
+        val ordered = (listOf(id) + saved.filter { it != id }).filterNot(::isPrivate).distinct()
+        var shown = 0
+        return ordered.filter { !isOffered(it) || ++shown <= MAX_RECENTS }
+    }
+
+    /** The saved ids that [isOffered] says are shown here, at most [MAX_RECENTS], for display only. */
+    internal fun visibleRecents(
+        saved: List<String>,
+        isOffered: (String) -> Boolean,
+    ): List<String> = saved.filter(isOffered).take(MAX_RECENTS)
+
+    private fun isPrivate(id: String): Boolean = Tools.any { it.id == id && it.keepOutOfRecents }
+
+    private fun isOfferedHere(id: String): Boolean =
+        availableToolById(id, Locale.getDefault(), ZoneId.systemDefault()) != null
 
     /**
      * Republishes the shortcut list from the persisted recents.
@@ -89,25 +119,18 @@ internal object RecentToolsRegistry {
         // A private tool saved by an older version is dropped from the file
         // too, so it does not stay in backups. Tools that are only hidden
         // here (GST outside India) stay saved for when they come back.
-        val saved = prefs
+        val saved = readSaved(prefs)
+        val withoutPrivate = saved.filterNot(::isPrivate)
+        if (withoutPrivate != saved) prefs.edit().putString(KEY_LIST, withoutPrivate.joinToString(",")).apply()
+        syncShortcuts(app, visibleRecents(withoutPrivate, ::isOfferedHere))
+    }
+
+    private fun readSaved(prefs: android.content.SharedPreferences): List<String> =
+        prefs
             .getString(KEY_LIST, "")
             .orEmpty()
             .split(",")
             .filter { it.isNotBlank() }
-        val withoutPrivate = saved.filterNot { id -> Tools.any { it.id == id && it.keepOutOfRecents } }
-        if (withoutPrivate != saved) prefs.edit().putString(KEY_LIST, withoutPrivate.joinToString(",")).apply()
-        syncShortcuts(app, readRecents(prefs))
-    }
-
-    // Ids of tools not offered on this device (GST outside India) and of
-    // private tools (saved before they were marked private) are skipped,
-    // so they do not take one of the MAX_RECENTS slots.
-    private fun readRecents(prefs: android.content.SharedPreferences): List<String> =
-        prefs
-            .getString(KEY_LIST, "")
-            ?.split(",")
-            ?.filter { availableToolById(it, Locale.getDefault(), ZoneId.systemDefault())?.keepOutOfRecents == false }
-            ?: emptyList()
 
     private fun syncShortcuts(context: Context, recentIds: List<String>) {
         val shortcuts = buildList {
@@ -137,8 +160,8 @@ internal object RecentToolsRegistry {
         // A tool not offered on this device (GST outside India) gets no shortcut.
         val entry = availableToolById(toolId, Locale.getDefault(), ZoneId.systemDefault()) ?: return null
         val intent = Intent(Intent.ACTION_VIEW)
-            .setClassName(context, MainActivity::class.java.name)
-            .putExtra(MainActivity.SHORTCUT_DESTINATION, toolId)
+            .setClassName(context, MAIN_ACTIVITY_CLASS)
+            .putExtra(SHORTCUT_DESTINATION_EXTRA, toolId)
         return ShortcutInfoCompat
             .Builder(context, "recent_$toolId")
             .setShortLabel(context.getString(entry.label))

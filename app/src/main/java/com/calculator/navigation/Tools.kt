@@ -107,3 +107,6 @@ internal fun availableToolById(
     locale: Locale,
     zone: ZoneId,
 ): Tool? = availableTools(locale, zone).firstOrNull { it.id == id }
+
+/** Intent extra that carries the tool id a launcher shortcut opens. */
+internal const val SHORTCUT_DESTINATION_EXTRA = "com.calculator.SHORTCUT_DESTINATION"

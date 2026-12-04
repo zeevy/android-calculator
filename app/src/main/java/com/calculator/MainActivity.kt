@@ -21,6 +21,7 @@ import com.calculator.core.data.settings.UserSettings
 import com.calculator.core.designsystem.theme.CalculatorTheme
 import com.calculator.feature.settings.SettingsViewModel
 import com.calculator.navigation.CalculatorNavHost
+import com.calculator.navigation.SHORTCUT_DESTINATION_EXTRA
 import com.calculator.navigation.ShortcutRequest
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -75,12 +76,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestShortcut(intent: Intent?) {
-        val destination = intent?.getStringExtra(SHORTCUT_DESTINATION) ?: return
+        val destination = intent?.getStringExtra(SHORTCUT_DESTINATION_EXTRA) ?: return
         shortcut = ShortcutRequest(destination, ++shortcutSerial)
-    }
-
-    companion object {
-        const val SHORTCUT_DESTINATION = "com.calculator.SHORTCUT_DESTINATION"
     }
 }
 
