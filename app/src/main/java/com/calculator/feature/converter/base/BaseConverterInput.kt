@@ -21,7 +21,7 @@ internal fun baseConverterInput(
     val value = BaseConverter.parse(digits, radix)
     return when {
         value != null -> InputResult.Ok(value)
-        // Only valid digits but no Long holds it.
+        // Only valid digits but 64 bits cannot hold it.
         digits.all { Character.digit(it, radix) >= 0 } -> InputResult.Invalid(field, R.string.input_error_too_large)
         else -> InputResult.Invalid(field, R.string.input_error_invalid)
     }
@@ -30,14 +30,20 @@ internal fun baseConverterInput(
 /**
  * What the field for [radix] shows. The field being typed in keeps its
  * text as typed, so mid-edit text like "" or "1_0" stays put. The others
- * show [lastValue], the last value that parsed, in their own base.
+ * show [lastValue], the last value that parsed, in their own base. When
+ * the typed field is empty the others are empty too.
  */
 internal fun baseFieldText(
     radix: Int,
     sourceRadix: Int,
     sourceText: String,
     lastValue: Long,
-): String = if (radix == sourceRadix) sourceText else BaseConverter.format(lastValue, radix)
+): String =
+    when {
+        radix == sourceRadix -> sourceText
+        sourceText.replace("_", "").isBlank() -> ""
+        else -> BaseConverter.format(lastValue, radix)
+    }
 
 /** String resource id of the label of the field for [radix]. */
 @StringRes

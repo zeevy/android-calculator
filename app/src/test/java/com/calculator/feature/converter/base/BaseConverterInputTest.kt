@@ -30,7 +30,7 @@ class BaseConverterInputTest {
         assertEquals(InputResult.Invalid(R.string.basecalc_hex, R.string.input_error_invalid), baseConverterInput("1G", HEX))
         assertEquals(
             InputResult.Invalid(R.string.basecalc_dec, R.string.input_error_too_large),
-            baseConverterInput("9223372036854775808", DEC),
+            baseConverterInput("18446744073709551616", DEC),
         )
     }
 
@@ -40,5 +40,18 @@ class BaseConverterInputTest {
         assertEquals("255", baseFieldText(DEC, sourceRadix = HEX, sourceText = "0ff", lastValue = 255))
         assertEquals("FF", baseFieldText(HEX, sourceRadix = DEC, sourceText = "255", lastValue = 255))
         assertEquals("11111111", baseFieldText(BIN, sourceRadix = DEC, sourceText = "255", lastValue = 255))
+    }
+
+    @Test
+    fun `a pasted prefix and a full 64-bit value are valid`() {
+        assertEquals(InputResult.Ok(255L), baseConverterInput("0xFF", HEX))
+        assertEquals(InputResult.Ok(-1L), baseConverterInput("FFFFFFFFFFFFFFFF", HEX))
+    }
+
+    @Test
+    fun `clearing the typed field clears the others`() {
+        assertEquals("", baseFieldText(HEX, sourceRadix = DEC, sourceText = "", lastValue = 255))
+        assertEquals("", baseFieldText(BIN, sourceRadix = DEC, sourceText = "_", lastValue = 255))
+        assertEquals("", baseFieldText(DEC, sourceRadix = DEC, sourceText = "", lastValue = 255))
     }
 }

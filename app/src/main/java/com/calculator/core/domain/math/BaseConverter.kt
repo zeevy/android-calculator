@@ -4,29 +4,35 @@ package com.calculator.core.domain.math
  * Bidirectional conversion between binary, octal, decimal, and
  * hexadecimal representations of a non-negative integer.
  *
- * Backed by `Long` so the full 64-bit unsigned range is covered up to
- * `Long.MAX_VALUE` (the signed half is plenty for everyday base
- * conversion; if a use case grows beyond it we can swap in `BigInteger`).
+ * The value is a `Long` that holds the 64 bits of an unsigned number, so
+ * the whole range 0 to 18446744073709551615 (`FFFFFFFFFFFFFFFF`) works.
+ * Values above `Long.MAX_VALUE` are negative as a `Long`, but [format]
+ * and [parse] always treat the bits as unsigned.
  *
- * Parsing is permissive about case (hex `a` and `A` both work) and
- * ignores underscores so users can group long binary strings as
- * `1010_1100` without breaking the parse. Empty / whitespace-only
- * strings return null - that's a "field is mid-edit" signal at the
- * UI layer, not an error.
+ * Parsing is permissive about case (hex `a` and `A` both work), accepts
+ * the usual prefix of the base (`0x`, `0b`, `0o`) and ignores underscores
+ * so users can group long binary strings as `1010_1100` without breaking
+ * the parse. Empty / whitespace-only strings return null - that's a
+ * "field is mid-edit" signal at the UI layer, not an error.
  */
 object BaseConverter {
-    /** Parse a value at the given [radix]; null if [text] is not valid. */
+    /** Parse a value at the given [radix]; null if [text] is not valid or needs more than 64 bits. */
     fun parse(text: String, radix: Int): Long? {
         val cleaned = text.trim().replace("_", "")
-        if (cleaned.isEmpty()) return null
-        return cleaned.toLongOrNull(radix)
+        val prefix = PREFIXES[radix]
+        val digits =
+            if (prefix != null && cleaned.startsWith(prefix, ignoreCase = true)) cleaned.substring(prefix.length) else cleaned
+        if (digits.isEmpty()) return null
+        return digits.toULongOrNull(radix)?.toLong()
     }
 
-    /** Format [value] in the given [radix], uppercased for hex. */
+    /** Format [value], read as an unsigned 64-bit number, in the given [radix], uppercased for hex. */
     fun format(value: Long, radix: Int): String {
-        val raw = value.toString(radix)
+        val raw = value.toULong().toString(radix)
         return if (radix == HEX) raw.uppercase() else raw
     }
+
+    private val PREFIXES = mapOf(BIN to "0b", OCT to "0o", HEX to "0x")
 
     const val BIN = 2
     const val OCT = 8
