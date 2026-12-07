@@ -7,7 +7,7 @@
 [versions]
 # Build toolchain
 agp = "9.5.3"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 ksp = "2.3.14"
 java-toolchain = "17"
 
@@ -39,7 +39,7 @@ hilt-navigation-compose = "1.4.0"
 coroutines = "1.11.0"
 
 # Serialization (used by Navigation Compose type-safe routes; the app is fully offline - no network stack)
-kotlinx-serialization = "1.12.0"
+kotlinx-serialization = "1.13.0"
 
 # Static analysis
 ktlint-plugin = "14.2.0"
