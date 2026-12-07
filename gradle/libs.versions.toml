@@ -19,7 +19,7 @@ min-sdk = "31"
 target-sdk = "36"
 
 # Compose
-compose-bom = "2026.11.01"
+compose-bom = "2026.12.00"
 
 # AndroidX
 androidx-core-ktx = "1.19.1"
