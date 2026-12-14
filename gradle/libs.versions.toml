@@ -42,7 +42,7 @@ coroutines = "1.11.0"
 kotlinx-serialization = "1.12.0"
 
 # Static analysis
-ktlint-plugin = "14.2.0"
+ktlint-plugin = "15.0.1"
 detekt = "1.23.8"
 ktlint-tool = "1.4.1"
 
