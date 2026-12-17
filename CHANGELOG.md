@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Updated the libraries, Gradle and the CI actions to their latest versions. Kotlin stays on 2.4.21 until CodeQL supports 2.5.
+
 ## [1.4.0] - 2026-12-04
 
 ### Changed
